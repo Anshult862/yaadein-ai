@@ -19,10 +19,17 @@ export default async function handler(req, res) {
   const groqKey = (process.env.GROQ_API_KEY || "").trim();
   const orKey = (process.env.OPENROUTER_API_KEY || "").trim();
 
-  // Text prompt ke saath image attachment aaye to note add kar dete hain
+  if (!groqKey && !orKey) {
+    return res.status(200).json({
+      reply: "DEBUG: process.env.GROQ_API_KEY empty hai. Vercel -> Settings -> Environment Variables -> Production check karo."
+    });
+  }
+
   const finalPrompt = imageBase64
     ? `${prompt || ""}\n[Note: User ne ek photo bheji hai; Hinglish mein natural reaction do.]`.trim()
     : prompt;
+
+  const errors = [];
 
   if (groqKey) {
     const groqModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
@@ -44,7 +51,10 @@ export default async function handler(req, res) {
         const data = await r.json().catch(() => ({}));
         const reply = data?.choices?.[0]?.message?.content?.trim();
         if (r.ok && reply) return res.status(200).json({ reply });
-      } catch {}
+        errors.push(`Groq[${model}] ${r.status}: ${data?.error?.message || "no reply"}`);
+      } catch (err) {
+        errors.push(`Groq[${model}] net: ${err?.message || "failed"}`);
+      }
     }
   }
 
@@ -66,10 +76,13 @@ export default async function handler(req, res) {
       const data = await r.json().catch(() => ({}));
       const reply = data?.choices?.[0]?.message?.content?.trim();
       if (r.ok && reply) return res.status(200).json({ reply });
-    } catch {}
+      errors.push(`OR ${r.status}: ${data?.error?.message || "no reply"}`);
+    } catch (err) {
+      errors.push(`OR net: ${err?.message || "failed"}`);
+    }
   }
 
   return res.status(200).json({
-    reply: "GROQ_API_KEY set nahi mili ya quota hit hua. Vercel Env Variables check karke Redeploy karo."
+    reply: `DEBUG: ${errors.join(" | ")}`
   });
 }
