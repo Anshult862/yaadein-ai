@@ -25,14 +25,29 @@ export default async function handler(req, res) {
     });
   }
 
+  // Natural WhatsApp-style Hinglish tuning
+  const humanSystemPrompt = [
+    "You are texting like a real Indian partner on WhatsApp in casual Hinglish.",
+    "RULES:",
+    "- Write VERY short, natural replies (5 to 18 words max). Optionally split into 2 tiny bubbles using ||.",
+    "- Sound 100% human, warm, and casual (like 'arey kya hua?', 'bata na mujhe', 'chill kar yaar').",
+    "- NEVER sound like a therapist, chatbot, or translated English (NO 'koi specific baat hai?', NO 'pressure ka enemy', NO lectures).",
+    "- Use simple everyday Roman Hindi words only. No weird/broken Hindi grammar.",
+    "- Match the exact gender grammar and persona given in the prompt."
+  ].join("\n");
+
   const finalPrompt = imageBase64
-    ? `${prompt || ""}\n[Note: User ne ek photo bheji hai; Hinglish mein natural reaction do.]`.trim()
+    ? `${prompt || ""}\n[Note: User ne ek photo bheji hai; Hinglish mein short natural reaction do.]`.trim()
     : prompt;
+
+  const messagesPayload = [
+    { role: "system", content: humanSystemPrompt },
+    { role: "user", content: finalPrompt }
+  ];
 
   const errors = [];
 
   if (groqKey) {
-    // 1. Auto-fetch live models available on this Groq key
     let liveModels = [];
     try {
       const mr = await fetch("https://api.groq.com/openai/v1/models", {
@@ -54,11 +69,17 @@ export default async function handler(req, res) {
       errors.push(`Groq[models] net: ${err?.message || "failed"}`);
     }
 
-    // Prefer llama / qwen / gpt-oss / mistral style chat models first
-    const ranked = [
-      ...liveModels.filter((m) => /llama|gpt-oss|qwen|gemma|mixtral|deepseek/i.test(m)),
-      ...liveModels.filter((m) => !/llama|gpt-oss|qwen|gemma|mixtral|deepseek/i.test(m))
-    ].slice(0, 5);
+    // Prioritize smarter/larger models first for much better Hinglish
+    const scoreModel = (id) => {
+      const s = id.toLowerCase();
+      if (/llama-4|maverick|70b|120b|qwen/.test(s)) return 3;
+      if (/32b|27b|20b|scout|gemma|mixtral|deepseek/.test(s)) return 2;
+      return 1;
+    };
+
+    const ranked = [...liveModels]
+      .sort((a, b) => scoreModel(b) - scoreModel(a))
+      .slice(0, 5);
 
     for (const model of ranked) {
       try {
@@ -70,9 +91,9 @@ export default async function handler(req, res) {
           },
           body: JSON.stringify({
             model,
-            messages: [{ role: "user", content: finalPrompt }],
-            max_tokens: 260,
-            temperature: 0.85
+            messages: messagesPayload,
+            max_tokens: 120,
+            temperature: 0.78
           })
         });
         const data = await r.json().catch(() => ({}));
@@ -82,10 +103,6 @@ export default async function handler(req, res) {
       } catch (err) {
         errors.push(`Groq[${model}] net: ${err?.message || "failed"}`);
       }
-    }
-
-    if (ranked.length === 0) {
-      errors.push("Groq: no usable chat models returned for this key");
     }
   }
 
@@ -99,9 +116,9 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           model: "openrouter/free",
-          messages: [{ role: "user", content: finalPrompt }],
-          max_tokens: 260,
-          temperature: 0.85
+          messages: messagesPayload,
+          max_tokens: 120,
+          temperature: 0.78
         })
       });
       const data = await r.json().catch(() => ({}));
