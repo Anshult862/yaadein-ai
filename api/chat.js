@@ -1,12 +1,3 @@
-**`SyntaxError: Unexpected end of input` (line 165)** ka matlab hai ki copy-paste karte waqt **aakhiri ki kuch lines cut ho gayi** (file beech mein hi khatam ho gayi).
-
-Is baar code ko thoda **compact** kar diya hai taaki poora ek baar mein easily copy ho jaye:
-
-1. Neeche wale code block ke upar right side mein **Copy** icon dabao (manual select mat karna).
-2. GitHub par **`yaadein-ai / api / chat.js`** → **✏️ Edit** → **`Ctrl + A` → Delete** → **`Ctrl + V`**.
-3. **Commit karne se pehle bilkul neeche scroll karke check kar lena** ki aakhiri line **`};`** ho.
-
-```js
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -180,7 +171,3 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ reply: `DEBUG CRASH: ${err.message || "Unknown"}`, delayMs: 500, action: "none" });
   }
 };
-
-```
-
-Commit ke 30 second baad test karo — ab 100% bina error ke chalega!
