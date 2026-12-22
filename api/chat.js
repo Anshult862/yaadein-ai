@@ -69,7 +69,7 @@ module.exports = async function handler(req, res) {
     ];
 
     function formatReply(rawText) {
-      let reply = rawText;
+      let reply = "";
       let mood = "normal";
       let irritation = 0;
       let angryBurst = [];
@@ -77,9 +77,26 @@ module.exports = async function handler(req, res) {
       let offerBlankCall = false;
       let triggerIncomingCall = false;
 
+      const cleaned = String(rawText || "").replace(/```json|```/gi, "").trim();
+
+      // 1. Try direct JSON parse, or fix broken escaped quotes and retry
+      let parsed = null;
       try {
-        const cleaned = rawText.replace(/```json|```/gi, "").trim();
-        const parsed = JSON.parse(cleaned);
+        parsed = JSON.parse(cleaned);
+      } catch (e1) {
+        try {
+          const fixed = cleaned.replace(/\\"/g, '"');
+          const start = fixed.indexOf("{");
+          const end = fixed.lastIndexOf("}");
+          if (start !== -1 && end !== -1) {
+            parsed = JSON.parse(fixed.slice(start, end + 1));
+          }
+        } catch (e2) {
+          parsed = null;
+        }
+      }
+
+      if (parsed && typeof parsed === "object") {
         if (parsed.reply) reply = String(parsed.reply).trim();
         if (parsed.mood) mood = String(parsed.mood);
         if (typeof parsed.irritation === "number") irritation = parsed.irritation;
@@ -89,8 +106,14 @@ module.exports = async function handler(req, res) {
         if (parsed.mananaMsg) mananaMsg = String(parsed.mananaMsg).trim();
         if (typeof parsed.offerBlankCall === "boolean") offerBlankCall = parsed.offerBlankCall;
         if (typeof parsed.triggerIncomingCall === "boolean") triggerIncomingCall = parsed.triggerIncomingCall;
-      } catch (e) {
-        reply = rawText.trim();
+      } else {
+        // 2. Regex fallback so raw JSON NEVER leaks into chat
+        const match = cleaned.match(/"reply"\s*:\s*"([\s\S]*?)(?:"\s*,\s*"|\\"\s*,\s*\\"|"\s*})/);
+        if (match && match[1]) {
+          reply = match[1].replace(/\\"/g, '"').trim();
+        } else {
+          reply = cleaned.replace(/^\{[\s\S]*?"reply"\s*:\s*"?/, "").replace(/"?,?\s*"mood"[\s\S]*$/, "").trim() || "hmm bolo?";
+        }
       }
 
       if (!isAfter10PM) {
@@ -151,7 +174,8 @@ module.exports = async function handler(req, res) {
               model,
               messages,
               max_tokens: 220,
-              temperature: 0.85
+              temperature: 0.85,
+              response_format: { type: "json_object" }
             })
           });
           const data = await r.json().catch(() => ({}));
@@ -182,6 +206,7 @@ module.exports = async function handler(req, res) {
           })
         });
         const data = await r.json().catch(() => ({}));
+    
         const raw = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
           ? data.choices[0].message.content.trim()
           : "";
@@ -198,7 +223,7 @@ module.exports = async function handler(req, res) {
     });
   } catch (err) {
     return res.status(200).json({
-      reply: `DEBUG CRASH: ${err.message || "Unknown server error"}`,
+      reply: `DEBUG CRASH: ${err.message || "Unknown error"}`,
       delayMs: 500,
       action: "none"
     });
