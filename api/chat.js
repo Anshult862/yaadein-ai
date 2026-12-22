@@ -11,71 +11,65 @@ export default async function handler(req, res) {
     try { body = JSON.parse(body); } catch { body = {}; }
   }
 
-  const { prompt, imageBase64, imageMimeType } = body;
+  const { prompt, imageBase64 } = body;
   if (!prompt && !imageBase64) {
-    return res.status(400).json({ reply: "DEBUG: Message khali gaya hai." });
+    return res.status(400).json({ reply: "Message khali hai." });
   }
 
-  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
-  if (!apiKey) {
-    return res.status(200).json({
-      reply: "DEBUG: Vercel par GEMINI_API_KEY nahi mili."
-    });
-  }
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
+  const orKey = (process.env.OPENROUTER_API_KEY || "").trim();
 
-  const parts = [];
-  if (prompt) parts.push({ text: prompt });
-  if (imageBase64) {
-    parts.push({
-      inlineData: {
-        mimeType: imageMimeType || "image/jpeg",
-        data: imageBase64
-      }
-    });
-  }
+  // Text prompt ke saath image attachment aaye to note add kar dete hain
+  const finalPrompt = imageBase64
+    ? `${prompt || ""}\n[Note: User ne ek photo bheji hai; Hinglish mein natural reaction do.]`.trim()
+    : prompt;
 
-  async function tryModel(model) {
-    try {
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-        {
+  if (groqKey) {
+    const groqModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+    for (const model of groqModels) {
+      try {
+        const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${groqKey}`
+          },
           body: JSON.stringify({
-            contents: [{ role: "user", parts }],
-            generationConfig: { maxOutputTokens: 1024, temperature: 0.85 }
+            model,
+            messages: [{ role: "user", content: finalPrompt }],
+            max_tokens: 260,
+            temperature: 0.85
           })
-        }
-      );
-
-      const data = await r.json().catch(() => ({}));
-      if (r.ok) {
-        const text = (data?.candidates?.[0]?.content?.parts || [])
-          .filter((p) => !p.thought && typeof p.text === "string")
-          .map((p) => p.text)
-          .join("")
-          .trim();
-        if (text) return { ok: true, reply: text };
-        return { ok: false, error: `Empty response (${data?.candidates?.[0]?.finishReason || "unknown"})` };
-      }
-
-      return { ok: false, error: `${r.status}: ${data?.error?.message || "API Error"}` };
-    } catch (err) {
-      return { ok: false, error: err?.message || "Network error" };
+        });
+        const data = await r.json().catch(() => ({}));
+        const reply = data?.choices?.[0]?.message?.content?.trim();
+        if (r.ok && reply) return res.status(200).json({ reply });
+      } catch {}
     }
   }
 
-  // Standard Free-Tier friendly Gemini Flash models
-  const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.0-flash-lite"];
-  let errors = [];
-
-  for (const model of models) {
-    const out = await tryModel(model);
-    if (out.ok) return res.status(200).json({ reply: out.reply });
-    errors.push(`[${model}] ${out.error}`);
+  if (orKey) {
+    try {
+      const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${orKey}`
+        },
+        body: JSON.stringify({
+          model: "openrouter/free",
+          messages: [{ role: "user", content: finalPrompt }],
+          max_tokens: 260,
+          temperature: 0.85
+        })
+      });
+      const data = await r.json().catch(() => ({}));
+      const reply = data?.choices?.[0]?.message?.content?.trim();
+      if (r.ok && reply) return res.status(200).json({ reply });
+    } catch {}
   }
 
   return res.status(200).json({
-    reply: "DEBUG: Sabhi models fail hue -> " + errors[0]
+    reply: "GROQ_API_KEY set nahi mili ya quota hit hua. Vercel Env Variables check karke Redeploy karo."
   });
 }
