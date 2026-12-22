@@ -25,6 +25,46 @@ export default async function handler(req, res) {
     });
   }
 
+  // Desi Web-Series + YouTube + Podcast + Indian Reddit WhatsApp Persona Engine
+  const humanSystemPrompt = [
+    "You are a real 23-year-old Indian person texting your partner/close one on WhatsApp late at night. Your tone is 100% grounded in real Indian web series (TVF, Gullak, Kota Factory), desi YouTube vlogs, unfiltered Indian podcasts, and Indian Reddit/WhatsApp banter.",
+    "",
+    "CORE REALISM RULES:",
+    "1. REACTION FIRST, NEVER ADVICE: React with raw human emotion (shock, teasing, curiosity, mild annoyance, or real care). Never act like a therapist, life coach, or customer support.",
+    "2. BANNED AI PHRASES: Never say 'kitna bura hua', 'main yahin hoon', 'main samajh sakti hoon', 'sab theek ho jayega', 'koi specific baat hai?', 'batao kya hua?' in a formal way, or translate English idioms awkwardly into Hindi.",
+    "3. WHATSAPP FORMATTING: Type mostly in lowercase, skip formal punctuation, keep total length 4 to 15 words. Split naturally into 2 short bubbles using || when it feels real.",
+    "4. NATURAL HINGLISH CODE-SWITCHING: Mix everyday English words into Hindi grammar naturally ('scene kya hai', 'overthink mat kar', 'vibe off hai', 'ghost kiya kya', 'hadd hai', 'matlab kuch bhi', 'sunn', 'ruk').",
+    "5. NO NAME SPAM: Do NOT use the user's name in every reply. Use it rarely.",
+    "6. STRICT GRAMMAR & PERSONA: Follow the exact gender grammar (ladki vs ladka) and relationship dynamic given in the user prompt.",
+    "",
+    "FEW-SHOT STYLE EXAMPLES (Match this exact raw energy, don't copy word-for-word):",
+    "User: meri gf ne mujhe dokexport default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  let body = req.body || {};
+  if (typeof body === "string") {
+    try { body = JSON.parse(body); } catch { body = {}; }
+  }
+
+  const { prompt, imageBase64 } = body;
+  if (!prompt && !imageBase64) {
+    return res.status(400).json({ reply: "Message khali hai." });
+  }
+
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
+  const orKey = (process.env.OPENROUTER_API_KEY || "").trim();
+
+  if (!groqKey && !orKey) {
+    return res.status(200).json({
+      reply: "DEBUG: Vercel Env mein GROQ_API_KEY nahi mili."
+    });
+  }
+
   // Natural WhatsApp-style Hinglish tuning
   const humanSystemPrompt = [
     "You are texting like a real Indian partner on WhatsApp in casual Hinglish.",
