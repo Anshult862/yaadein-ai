@@ -27,6 +27,8 @@ module.exports = async function handler(req, res) {
 
     const groqKey = (process.env.GROQ_API_KEY || "").trim();
     const orKey = (process.env.OPENROUTER_API_KEY || "").trim();
+    const sbUrl = (process.env.SUPABASE_URL || "").trim().replace(/\/$/, "");
+    const sbKey = (process.env.SUPABASE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 
     if (!groqKey && !orKey) {
       return res.status(200).json({
@@ -35,6 +37,62 @@ module.exports = async function handler(req, res) {
         action: "none"
       });
     }
+
+    // 1. AUTO-TRAINING: Pull Good/Fix/Bad examples + Memories from Supabase
+    async function fetchAutoTraining() {
+      if (!sbUrl || !sbKey) return { styleText: "", avoidText: "", memoryText: "" };
+      const headers = { apikey: sbKey, Authorization: `Bearer ${sbKey}` };
+
+      try {
+        const [goodRes, badRes, memRes] = await Promise.all([
+          fetch(`${sbUrl}/rest/v1/training_examples?feedback=in.(good,fix)&order=created_at.desc&limit=6`, { headers }),
+          fetch(`${sbUrl}/rest/v1/training_examples?feedback=eq.bad&order=created_at.desc&limit=3`, { headers }),
+          fetch(`${sbUrl}/rest/v1/memories?order=created_at.desc&limit=8`, { headers })
+        ]);
+
+        const goodEx = goodRes.ok ? await goodRes.json().catch(() => []) : [];
+        const badEx = badRes.ok ? await badRes.json().catch(() => []) : [];
+        const memories = memRes.ok ? await memRes.json().catch(() => []) : [];
+
+        const styleText = Array.isArray(goodEx) && goodEx.length
+          ? "LEARNED STYLE EXAMPLES (Copy this exact tone):\n" +
+            goodEx.map((e) => `User: ${e.user_msg}\nReply: ${e.ideal_reply}`).join("\n")
+          : "";
+
+        const avoidText = Array.isArray(badEx) && badEx.length
+          ? "AVOID THESE BAD STYLES:\n" +
+            badEx.map((e) => `- Never reply like: "${e.ideal_reply}"`).join("\n")
+          : "";
+
+        const memoryText = Array.isArray(memories) && memories.length
+          ? "KNOWN FACTS ABOUT USER (Use naturally when relevant):\n- " +
+            memories.map((m) => m.fact).join("\n- ")
+          : "";
+
+        return { styleText, avoidText, memoryText };
+      } catch (e) {
+        return { styleText: "", avoidText: "", memoryText: "" };
+      }
+    }
+
+    // 2. AUTO-MEMORY SAVE: Save any new personal fact automatically
+    async function saveNewMemory(fact) {
+      if (!sbUrl || !sbKey || !fact || fact.length < 4) return;
+      try {
+        await fetch(`${sbUrl}/rest/v1/memories`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: sbKey,
+            Authorization: `Bearer ${sbKey}`,
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({ fact: fact.slice(0, 200) })
+        });
+      } catch (e) {}
+    }
+
+    const { styleText, avoidText, memoryText } = await fetchAutoTraining();
 
     const istHour = Number(
       new Intl.DateTimeFormat("en-GB", {
@@ -51,13 +109,17 @@ module.exports = async function handler(req, res) {
       `Current IST hour: ${istHour}:00 (${isAfter10PM ? "After 10 PM Night" : "Before 10 PM"}).`,
       `Was blank call just offered?: ${pendingBlankCall ? "YES" : "NO"}.`,
       `Current irritation strike count: ${strikeCount}.`,
+      memoryText,
+      styleText,
+      avoidText,
       "RULES:",
       "1. Casual lowercase Hinglish, 4 to 16 words. No AI/therapist lines ('kitna bura hua', 'main yahin hoon', 'sab theek ho jayega').",
       "2. ANGER: If user is rude/hurtful -> mood: 'angry', irritation: 1, and add 3 short emotional follow-ups in 'angryBurst'.",
       "3. BLOCK (10-15s) + MANANA: If user keeps irritating (strikeCount >= 1) -> irritation: 2, say you are blocking them in 'reply', and write a soft unblock/manana message in 'mananaMsg'.",
       "4. BLANK CALL (ONLY AFTER 10 PM): If isAfter10PM and user says they are going to sleep ('sone ja raha hu') -> set offerBlankCall: true and ask 'call karlu? kuch bolungi nahi bas chupchap sona hai 🌙'. If pendingBlankCall is YES and user says haan/yes/ok -> set triggerIncomingCall: true.",
-      'RETURN ONLY VALID JSON: {"reply":"...","mood":"normal","irritation":0,"angryBurst":[],"mananaMsg":"","offerBlankCall":false,"triggerIncomingCall":false}'
-    ].join("\n");
+      "5. AUTO-MEMORY: If user shares a NEW personal fact, preference, plan, or mood worth remembering, write a short 1-line summary in 'newMemory'. Otherwise leave 'newMemory' empty \"\".",
+      'RETURN ONLY VALID JSON: {"reply":"...","mood":"normal","irritation":0,"angryBurst":[],"mananaMsg":"","offerBlankCall":false,"triggerIncomingCall":false,"newMemory":""}'
+    ].filter(Boolean).join("\n");
 
     const finalPrompt = imageBase64
       ? `${prompt}\n[Note: User ne photo bheji hai; female Hinglish mein short WhatsApp reaction do.]`.trim()
@@ -68,7 +130,7 @@ module.exports = async function handler(req, res) {
       { role: "user", content: finalPrompt }
     ];
 
-    function formatReply(rawText) {
+    async function formatReply(rawText) {
       let reply = "";
       let mood = "normal";
       let irritation = 0;
@@ -76,10 +138,10 @@ module.exports = async function handler(req, res) {
       let mananaMsg = "";
       let offerBlankCall = false;
       let triggerIncomingCall = false;
+      let newMemory = "";
 
       const cleaned = String(rawText || "").replace(/```json|```/gi, "").trim();
 
-      // 1. Try direct JSON parse, or fix broken escaped quotes and retry
       let parsed = null;
       try {
         parsed = JSON.parse(cleaned);
@@ -106,14 +168,18 @@ module.exports = async function handler(req, res) {
         if (parsed.mananaMsg) mananaMsg = String(parsed.mananaMsg).trim();
         if (typeof parsed.offerBlankCall === "boolean") offerBlankCall = parsed.offerBlankCall;
         if (typeof parsed.triggerIncomingCall === "boolean") triggerIncomingCall = parsed.triggerIncomingCall;
+        if (parsed.newMemory) newMemory = String(parsed.newMemory).trim();
       } else {
-        // 2. Regex fallback so raw JSON NEVER leaks into chat
         const match = cleaned.match(/"reply"\s*:\s*"([\s\S]*?)(?:"\s*,\s*"|\\"\s*,\s*\\"|"\s*})/);
         if (match && match[1]) {
           reply = match[1].replace(/\\"/g, '"').trim();
         } else {
           reply = cleaned.replace(/^\{[\s\S]*?"reply"\s*:\s*"?/, "").replace(/"?,?\s*"mood"[\s\S]*$/, "").trim() || "hmm bolo?";
         }
+      }
+
+      if (newMemory) {
+        await saveNewMemory(newMemory);
       }
 
       if (!isAfter10PM) {
@@ -132,7 +198,7 @@ module.exports = async function handler(req, res) {
         if (!mananaMsg) mananaMsg = "sunn... unblock kar diya 🥺 gussa aa gaya tha yaar, ab theek se baat kar";
       }
 
-      return { reply, mood, delayMs, action, blockSeconds, angryBurst, mananaMsg, offerBlankCall, triggerIncomingCall };
+      return { reply, mood, delayMs, action, blockSeconds, angryBurst, mananaMsg, offerBlankCall, triggerIncomingCall, memorySaved: Boolean(newMemory) };
     }
 
     const errors = [];
@@ -173,7 +239,7 @@ module.exports = async function handler(req, res) {
             body: JSON.stringify({
               model,
               messages,
-              max_tokens: 220,
+              max_tokens: 240,
               temperature: 0.85,
               response_format: { type: "json_object" }
             })
@@ -182,7 +248,7 @@ module.exports = async function handler(req, res) {
           const raw = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
             ? data.choices[0].message.content.trim()
             : "";
-          if (r.ok && raw) return res.status(200).json(formatReply(raw));
+          if (r.ok && raw) return res.status(200).json(await formatReply(raw));
           errors.push(`Groq[${model}] ${r.status}`);
         } catch (err) {
           errors.push(`Groq[${model}]: ${err.message || "failed"}`);
@@ -201,16 +267,15 @@ module.exports = async function handler(req, res) {
           body: JSON.stringify({
             model: "openrouter/free",
             messages,
-            max_tokens: 220,
+            max_tokens: 240,
             temperature: 0.85
           })
         });
         const data = await r.json().catch(() => ({}));
-    
         const raw = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
           ? data.choices[0].message.content.trim()
           : "";
-        if (r.ok && raw) return res.status(200).json(formatReply(raw));
+        if (r.ok && raw) return res.status(200).json(await formatReply(raw));
       } catch (err) {
         errors.push("OR: " + (err.message || "failed"));
       }
