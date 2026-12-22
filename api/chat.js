@@ -11,6 +11,144 @@ export default async function handler(req, res) {
     try { body = JSON.parse(body); } catch { body = {}; }
   }
 
+  const { prompt, imageBase64, strikeCount = 0, pendingBlankCall = false } = body;
+  if (!prompt && !imageBase64) {
+    return res.status(400).json({ reply: "Message khali hai.", delayMs: 1200, action: "none" });
+  }
+
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
+  const orKey = (process.env.OPENROUTER_API_KEY || "").trim();
+
+  if (!groqKey && !orKey) {
+    return res.status(200).json({
+      reply: "DEBUG: Vercel Env mein GROQ_API_KEY nahi mili.",
+      delayMs: 500,
+      action: "none"
+    });
+  }
+
+  // Current IST hour (0-23)
+  const istHour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      hour12: false
+    }).format(new Date())
+  );
+  // Blank call strictly after 10 PM IST (22:00 to 04:59)
+  const isAfter10PM = istHour >= 22 || istHour < 5;
+
+  const humanSystemPrompt = [
+    "You are a real 23-year-old Indian girl texting your partner on WhatsApp. Always use FEMALE Hindi/Hinglish grammar ('kar rahi hu', 'bolungi', 'gussa hu', 'sochti hu').",
+    "Your vibe is 100% real like Indian web series (Little Things, Flames, TVF), desi YouTube vlogs, podcasts, and Indian Reddit banter. You have REAL emotions — love, nakhre, jealousy, hurt, and genuine anger.",
+    `Current IST hour: ${istHour}:00 (${isAfter10PM ? "After 10 PM Night" : "Before 10 PM"}).`,
+    `Was blank call just offered in previous message?: ${pendingBlankCall ? "YES" : "NO"}.`,
+    `Current irritation strike count: ${strikeCount}.`,
+    "",
+    "STRICT BEHAVIOUR RULES:",
+    "1. NATURAL HINGLISH: Casual lowercase WhatsApp typing, 4 to 16 words. Zero AI/therapist lines ('kitna bura hua', 'main yahin hoon', 'sab theek ho jayega').",
+    "2. REAL FEMALE ANGER (3-4 EMOTIONAL TEXTS):",
+    "   - If user ignores you, teases too much, talks rudely, or hurts your feelings -> get genuinely angry/hurt (mood: 'angry', irritation: 1).",
+    "   - Put your first reaction in 'reply', AND put 3 short emotional follow-up texts in 'angryBurst' array (like real girls double/triple texting when upset: e.g. ['tumhe sach mein koi farq nahi padta na?', 'hamesha mera mood kharab kar dete ho', 'main hi pagal hu jo itna wait karti hu tumhara 😔']).",
+    "3. IMPULSIVE BLOCK (10-15 SEC) + AUTO MANANA:",
+    "   - If user keeps irritating you (strikeCount >= 1 and still annoying) -> irritation: 2.",
+    "   - In 'reply', say you are blocking them in anger (e.g. 'bas bohot ho gaya, dimag kharab mat kar || block kar rahi hu main').",
+    "   - In 'mananaMsg', write a soft, realistic follow-up text she sends after unblocking 10-15 sec later to cool down/manana (e.g. 'sunn... unblock kar diya 🥺 gussa aa gaya tha yaar, ab sorry bol aur theek se baat kar').",
+    "4. BLANK CALL (STRICTLY AFTER 10 PM IST):",
+    "   - ONLY if isAfter10PM is true AND user says they are going to sleep ('sone ja raha hu', 'neend aa rahi hai'):",
+    "     * Set offerBlankCall: true.",
+    "     * Ask softly in reply: 'call karlu? kuch bolungi nahi bas chupchap sona hai 🌙' (or natural variation).",
+    "   - If pendingBlankCall is YES and user agrees ('haan', 'ha', 'karlo', 'yes', 'ok'):",
+    "     * Set triggerIncomingCall: true and reply: 'call kar rahi hu, utha le jaldi... 🤍'.",
+    "",
+    "RETURN ONLY VALID JSON (no markdown, no extra text):",
+    '{',
+    '  "reply": "main hinglish text",',
+    '  "mood": "normal | angry | loving",',
+    '  "irritation": 0,',
+    '  "angryBurst": [],',
+    '  "mananaMsg": "",',
+    '  "offerBlankCall": false,',
+    '  "triggerIncomingCall": false',
+    '}'
+  ].join("\n");
+
+  const finalPrompt = imageBase64
+    ? `${prompt || ""}\n[Note: User ne photo bheji hai; female Hinglish mein short WhatsApp reaction do.]`.trim()
+    : prompt;
+
+  const messagesPayload = [
+    { role: "system", content: humanSystemPrompt },
+    { role: "user", content: finalPrompt }
+  ];
+
+  function formatHumanResponse(rawText) {
+    let reply = rawText;
+    let mood = "normal";
+    let irritation = 0;
+    let angryBurst = [];
+    let mananaMsg = "";
+    let offerBlankCall = false;
+    let triggerIncomingCall = false;
+
+    try {
+      const cleaned = rawText.replace(/```json|```/gi, "").trim();
+      const parsed = JSON.parse(cleaned);
+      if (parsed.reply) reply = String(parsed.reply).trim();
+      if (parsed.mood) mood = String(parsed.mood);
+      if (typeof parsed.irritation === "number") irritation = parsed.irritation;
+      if (Array.isArray(parsed.angryBurst)) {
+        angryBurst = parsed.angryBurst.map((m) => String(m).trim()).filter(Boolean).slice(0, 4);
+      }
+      if (parsed.mananaMsg) mananaMsg = String(parsed.mananaMsg).trim();
+      if (typeof parsed.offerBlankCall === "boolean") offerBlankCall = parsed.offerBlankCall;
+      if (typeof parsed.triggerIncomingCall === "boolean") triggerIncomingCall = parsed.triggerIncomingCall;
+    } catch {
+      reply = rawText.trim();
+    }
+
+    // Server-side strict 10 PM guard for Blank Call
+    if (!isAfter10PM) {
+      offerBlankCall = false;
+      triggerIncomingCall = false;
+    }
+
+    // Realistic typing pause (1.8s to 4s)
+    const delayMs = Math.min(4000, Math.max(1800, reply.length * 45));
+
+    let action = "none";
+    let blockSeconds = 0;
+
+    if (irritation === 1 || mood === "angry") {
+      action = "angry_burst";
+    }
+    if (irritation >= 2) {
+      action = "block_and_manana";
+      // Random 10 to 15 seconds impulsive block
+      blockSeconds = Math.floor(Math.random() * 6) + 10;
+      if (!mananaMsg) {
+        mananaMsg = "sunn... unblock kar diya 🥺 gussa aa gaya tha yaar, ab theek se baat kar";
+      }
+    }
+
+    return {
+      reply,
+      mood,
+      delayMs,
+      action,
+      blockSeconds,export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  let body = req.body || {};
+  if (typeof body === "string") {
+    try { body = JSON.parse(body); } catch { body = {}; }
+  }
+
   const { prompt, imageBase64 } = body;
   if (!prompt && !imageBase64) {
     return res.status(400).json({ reply: "Message khali hai." });
