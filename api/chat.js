@@ -1,3 +1,5 @@
+let cachedGroqModels = null;
+
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -30,7 +32,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ reply: "DEBUG: GROQ_API_KEY missing.", delayMs: 500, action: "none" });
     }
 
-    async function fastFetch(url, options = {}, ms = 2000) {
+    async function fastFetch(url, options = {}, ms = 2500) {
       const c = new AbortController();
       const t = setTimeout(() => c.abort(), ms);
       try { return await fetch(url, { ...options, signal: c.signal }); }
@@ -137,13 +139,28 @@ module.exports = async function handler(req, res) {
 
     const errors = [];
     if (groqKey) {
-      for (const model of ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]) {
+      if (!cachedGroqModels || !cachedGroqModels.length) {
+        try {
+          const mr = await fastFetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: `Bearer ${groqKey}` } }, 2500);
+          const mdata = await mr.json().catch(() => ({}));
+          if (mr.ok && Array.isArray(mdata.data)) {
+            const score = (id) => (/llama-4|maverick|70b|120b|qwen/i.test(id) ? 3 : /32b|27b|20b|scout|gemma|mixtral|deepseek/i.test(id) ? 2 : 1);
+            cachedGroqModels = mdata.data
+              .map((m) => m.id)
+              .filter((id) => id && !/whisper|tts|audio|orpheus|playai|guard|embed|rerank|vision/i.test(id))
+              .sort((a, b) => score(b) - score(a))
+              .slice(0, 3);
+          }
+        } catch (err) { errors.push("Groq[models]: " + (err.message || "timeout")); }
+      }
+
+      for (const model of (cachedGroqModels || [])) {
         try {
           const r = await fastFetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${groqKey}` },
             body: JSON.stringify({ model, messages, max_tokens: 220, temperature: 0.85, response_format: { type: "json_object" } })
-          }, 5000);
+          }, 4500);
           const data = await r.json().catch(() => ({}));
           const raw = data?.choices?.[0]?.message?.content?.trim() || "";
           if (r.ok && raw) return res.status(200).json(await formatReply(raw));
@@ -158,7 +175,7 @@ module.exports = async function handler(req, res) {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${orKey}` },
           body: JSON.stringify({ model: "openrouter/free", messages, max_tokens: 220, temperature: 0.85 })
-        }, 5000);
+        }, 4500);
         const data = await r.json().catch(() => ({}));
         const raw = data?.choices?.[0]?.message?.content?.trim() || "";
         if (r.ok && raw) return res.status(200).json(await formatReply(raw));
