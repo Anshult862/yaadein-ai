@@ -21,7 +21,7 @@ export default async function handler(req, res) {
 
   if (!groqKey && !orKey) {
     return res.status(200).json({
-      reply: "DEBUG: process.env.GROQ_API_KEY empty hai. Vercel -> Settings -> Environment Variables -> Production check karo."
+      reply: "DEBUG: Vercel Env mein GROQ_API_KEY nahi mili."
     });
   }
 
@@ -32,8 +32,35 @@ export default async function handler(req, res) {
   const errors = [];
 
   if (groqKey) {
-    const groqModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
-    for (const model of groqModels) {
+    // 1. Auto-fetch live models available on this Groq key
+    let liveModels = [];
+    try {
+      const mr = await fetch("https://api.groq.com/openai/v1/models", {
+        headers: { Authorization: `Bearer ${groqKey}` }
+      });
+      const mdata = await mr.json().catch(() => ({}));
+      if (mr.ok && Array.isArray(mdata.data)) {
+        liveModels = mdata.data
+          .map((m) => m.id)
+          .filter(
+            (id) =>
+              id &&
+              !/whisper|tts|audio|orpheus|playai|guard|embed|rerank|vision/i.test(id)
+          );
+      } else {
+        errors.push(`Groq[models] ${mr.status}: ${mdata?.error?.message || "failed"}`);
+      }
+    } catch (err) {
+      errors.push(`Groq[models] net: ${err?.message || "failed"}`);
+    }
+
+    // Prefer llama / qwen / gpt-oss / mistral style chat models first
+    const ranked = [
+      ...liveModels.filter((m) => /llama|gpt-oss|qwen|gemma|mixtral|deepseek/i.test(m)),
+      ...liveModels.filter((m) => !/llama|gpt-oss|qwen|gemma|mixtral|deepseek/i.test(m))
+    ].slice(0, 5);
+
+    for (const model of ranked) {
       try {
         const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
@@ -55,6 +82,10 @@ export default async function handler(req, res) {
       } catch (err) {
         errors.push(`Groq[${model}] net: ${err?.message || "failed"}`);
       }
+    }
+
+    if (ranked.length === 0) {
+      errors.push("Groq: no usable chat models returned for this key");
     }
   }
 
