@@ -1,4 +1,4 @@
-// api/chat.js — Yaadein AI (Clean Groq + Supabase Training + Health Check)
+// api/chat.js — Yaadein AI (Universal Frontend Match + Groq + 1000 Supabase Examples)
 
 const CATEGORY_KEYWORDS = {
   profanity_boundary: ['bc', 'mc', 'bsdk', 'chutiya', 'gadhi', 'gadhe', 'kutti', 'kamine', 'kamini', 'harami', 'saali', 'saale', 'bhaad', 'shut up', 'cheap', 'nikal', 'fuck', 'gali', 'gaali', 'badtameez', 'bakwas mat'],
@@ -16,6 +16,8 @@ const CATEGORY_KEYWORDS = {
   teasing_banter: ['smart hoon', 'tareef', 'moti', 'mote', 'party kab', 'udhaar', 'pakati', 'pakate', 'cooking', 'joke', 'hero', 'heroine', 'darpok', 'nakhre', 'chudail', 'bhoot', 'gym', 'diet', 'nickname', 'shopping'],
   indian_daily_slang: ['hmm', 'k', 'ok', 'acha', 'aur batao', 'kuch nahi', 'bas?', 'sach mein', 'kasam se', 'pakka', 'chal hat', 'chhod na', 'rehne do', 'dekhte hain', 'hahaha', 'lol', 'wait', 'bolo']
 };
+
+const HARSH_ABUSE = ['bsdk', 'madarchod', 'behenchod', 'bhenchod', 'chutiya', 'kutti', 'randi', 'fuck off'];
 
 function detectCategory(text) {
   const msg = String(text || '').toLowerCase().trim();
@@ -102,7 +104,7 @@ async function fetchTrainingExamples(persona, category) {
 function extractText(item) {
   if (!item) return '';
   if (typeof item === 'string') return item.trim();
-  const raw = item.content ?? item.text ?? item.message ?? (Array.isArray(item.parts) ? item.parts.map((p) => (p && p.text) || '').join(' ') : '');
+  const raw = item.content ?? item.text ?? item.message ?? item.msg ?? (Array.isArray(item.parts) ? item.parts.map((p) => (p && p.text) || '').join(' ') : '');
   return typeof raw === 'string' ? raw.trim() : '';
 }
 
@@ -145,23 +147,50 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const persona = body.persona || body.gender || body.partnerGender || 'girlfriend';
-    const partnerName = body.partnerName || 'Tanu';
-    const userName = body.userName || '';
-    const history = Array.isArray(body.history) ? body.history : [];
-    const messages = Array.isArray(body.messages) ? body.messages : [];
+    const partnerObj = (body.partner && typeof body.partner === 'object') ? body.partner : {};
+
+    const persona = body.persona || body.gender || body.partnerGender || partnerObj.gender || partnerObj.persona || partnerObj.type || partnerObj.role || 'girlfriend';
+    const partnerName = body.partnerName || body.partner_name || partnerObj.name || 'Tanu';
+    const userName = body.userName || body.user_name || (body.user && body.user.name) || '';
+    const rawHistory =
+      (Array.isArray(body.history) && body.history) ||
+      (Array.isArray(body.messages) && body.messages) ||
+      (Array.isArray(body.chatHistory) && body.chatHistory) ||
+      (Array.isArray(body.recentMessages) && body.recentMessages) ||
+      [];
     const memories = Array.isArray(body.memories) ? body.memories : [];
 
-    let userMessage = String(body.message || body.prompt || '').trim();
-    const rawHistory = history.length ? history : messages;
-    if (!userMessage && messages.length) {
-      const lastUser = [...messages].reverse().find((m) => m && m.role === 'user');
+    // Accept ANY frontend field name for the user's message
+    let userMessage = String(
+      body.message ??
+      body.userMessage ??
+      body.user_message ??
+      body.text ??
+      body.content ??
+      body.msg ??
+      body.input ??
+      body.prompt ??
+      body.userText ??
+      body.query ??
+      ''
+    ).trim();
+
+    if (!userMessage && rawHistory.length) {
+      const lastUser = [...rawHistory].reverse().find((m) => m && (m.role === 'user' || m.sender === 'user' || m.from === 'user'));
       userMessage = extractText(lastUser);
     }
-    if (!userMessage) return res.status(400).json({ error: 'Message is required' });
+
+    if (!userMessage && (body.image || body.imageUrl || body.image_url || body.hasImage)) {
+      userMessage = 'Photo bheji hai';
+    }
+
+    if (!userMessage) {
+      console.error('Empty message payload keys:', Object.keys(body));
+      return res.status(400).json({ error: 'Message is required', receivedKeys: Object.keys(body) });
+    }
 
     const pLower = String(persona).toLowerCase();
-    const normalizedPersona = pLower.includes('boy') || pLower === 'bf' || pLower === 'male' ? 'boyfriend' : 'girlfriend';
+    const normalizedPersona = (pLower.includes('boy') || pLower === 'bf' || pLower === 'male' || pLower === 'm') ? 'boyfriend' : 'girlfriend';
     const category = detectCategory(userMessage);
     const examples = await fetchTrainingExamples(normalizedPersona, category);
     const { timeStr, slot } = getISTContext();
@@ -173,7 +202,9 @@ export default async function handler(req, res) {
     const examplesBlock = examples.length
       ? '\nSTYLE REFERENCE (tone aur length match kar, copy-paste mat kar):\n' + examples.map((e) => `User: ${e.user_message}\nReply: ${e.bot_reply}`).join('\n')
       : '';
-    const memoryBlock = memories.length ? '\nYAADEIN:\n- ' + memories.slice(0, 8).map(String).join('\n- ') : '';
+    const memoryBlock = memories.length
+      ? '\nYAADEIN:\n- ' + memories.slice(0, 8).map((m) => (typeof m === 'string' ? m : (m.fact || m.content || m.memory || JSON.stringify(m)))).join('\n- ')
+      : '';
 
     const systemPrompt = [
       `Tu ${partnerName} hai — user${userName ? ` (${userName})` : ''} ka/ki real Indian ${normalizedPersona}.`,
@@ -183,7 +214,7 @@ export default async function handler(req, res) {
       '2. Sirf natural Roman Hindi (Hinglish) mein WhatsApp style baat kar. Devanagari mat likhna.',
       '3. Replies CHHOTE rakh: 1 se 2 lines max (10-30 words). Long paragraphs ya lecture kabhi mat dena.',
       '4. Kabhi mat bolna ki tu AI ya bot hai. Puche toh playfully deflect kar.',
-      '5. Agar user gaali de ya rude ho toh AI lecture mat de — real partner ki tarah offend ho ya boundary set kar.',
+      '5. Agar user gaali de ya rude ho toh AI lecture mat de — real partner ki tarah offend ho ya firm boundary set kar.',
       '6. Emoji kam use kar (0 ya 1 max), aur "haha", "yaar", "baba", "jaan", "arre", "uff" naturally use kar.',
       memoryBlock,
       examplesBlock
@@ -193,8 +224,8 @@ export default async function handler(req, res) {
     for (const h of rawHistory.slice(-10)) {
       const content = extractText(h);
       if (!content || (h && h.role === 'system')) continue;
-      const role = h && (h.role === 'assistant' || h.role === 'model' || h.sender === 'bot') ? 'assistant' : 'user';
-      groqMessages.push({ role, content });
+      const isBot = h && (h.role === 'assistant' || h.role === 'model' || h.sender === 'bot' || h.sender === 'partner' || h.sender === 'ai');
+      groqMessages.push({ role: isBot ? 'assistant' : 'user', content });
     }
     const lastEntry = groqMessages[groqMessages.length - 1];
     if (!lastEntry || lastEntry.role !== 'user' || lastEntry.content !== userMessage) {
@@ -228,8 +259,22 @@ export default async function handler(req, res) {
       return res.status(groqStatus).json({ error: (groqData && groqData.error && groqData.error.message) || 'Groq API error' });
     }
 
-    const reply = (groqData && groqData.choices && groqData.choices[0] && groqData.choices[0].message && groqData.choices[0].message.content || '').trim() || 'Arre network thoda atak gaya shayad, dobara bhejo na?';
-    return res.status(200).json({ reply, text: reply, message: reply, modelUsed: usedModel, detectedCategory: category, examplesUsed: examples.length });
+    const reply = (groqData && groqData.choices && groqData.choices[0] && groqData.choices[0].message && groqData.choices[0].message.content || '').trim() || 'Arre ek second rukna, dobara bolo na?';
+
+    // Irritation block trigger only on direct harsh abuse
+    const isHarshAbuse = HARSH_ABUSE.some((w) => userMessage.toLowerCase().includes(w));
+
+    return res.status(200).json({
+      reply,
+      text: reply,
+      message: reply,
+      action: isHarshAbuse ? 'block' : 'none',
+      blockSeconds: isHarshAbuse ? 20 : 0,
+      memorySaved: false,
+      modelUsed: usedModel,
+      detectedCategory: category,
+      examplesUsed: examples.length
+    });
   } catch (err) {
     console.error('Groq Chat API error:', err);
     return res.status(500).json({ error: 'Internal server error', message: err.message });
