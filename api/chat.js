@@ -1,4 +1,4 @@
-// api/chat.js — Yaadein AI (Groq Multi-Fallback + Safe History + Built-in Health Check)
+// api/chat.js — Yaadein AI (Groq Multi-Fallback + SUPABASE_KEY Support + Health Check)
 
 const CATEGORY_KEYWORDS = {
   profanity_boundary: [
@@ -124,9 +124,17 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
   }
 }
 
+function getSupabaseCreds() {
+  const url = process.env.SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_ANON_KEY;
+  return { url, key };
+}
+
 async function fetchTrainingExamples(persona, category) {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseCreds();
   if (!supabaseUrl || !supabaseKey) return [];
 
   const headers = {
@@ -182,8 +190,7 @@ export default async function handler(req, res) {
   // Built-in GET Health Check
   if (req.method === 'GET') {
     const groqKey = process.env.GROQ_API_KEY;
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+    const { url: supabaseUrl, key: supabaseKey } = getSupabaseCreds();
 
     const status = {
       ok: true,
