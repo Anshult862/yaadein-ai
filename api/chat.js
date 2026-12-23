@@ -1,9 +1,10 @@
-// api/chat.js — Yaadein AI (Full index.html Match + Groq Auto-Discover + 1000 Supabase Examples)
+// api/chat.js — Yaadein AI (Tight Hinglish Prompt + Dual Grammar Lock + Groq + 1000 Supabase Examples)
 
 const CATEGORY_KEYWORDS = {
   profanity_boundary: ['bc', 'mc', 'bsdk', 'chutiya', 'gadhi', 'gadhe', 'kutti', 'kamine', 'kamini', 'harami', 'saali', 'saale', 'bhaad', 'shut up', 'cheap', 'nikal', 'fuck', 'gali', 'gaali', 'badtameez', 'bakwas mat'],
   ai_deflection: ['ai ho', 'bot ho', 'real insaan', 'photo bhejo', 'selfie', 'video call', 'voice note', 'whatsapp number', 'chatgpt', 'gemini', 'groq', 'llama', 'system prompt', 'software', 'kisne banaya', 'live location', 'coding', 'prove karo'],
-  late_night_sleep_call: ['sleep on call', 'call mat kaatna', 'neend nahi', 'raat ke', '2 baj', '3 baj', '1 baj', 'sannata', 'pankhe', 'earphone', 'sula do', 'deep talks', 'whisper', 'ghar wale so', 'chhat pe', 'kambal'],
+  morning_night: ['good morning', 'gm', 'good night', 'gn', 'uth gayi', 'uth gaye', 'subah', 'neend', 'nind', 'sapna', 'breakfast', 'sone ja', 'so rha', 'so raha', 'so rhi', 'so rahi', 'sone laga', 'sone lagi', 'alarm', 'sweet dreams', 'light off'],
+  late_night_sleep_call: ['sleep on call', 'call mat kaatna', 'neend nahi', 'nind nahi', 'raat ke', '2 baj', '3 baj', '1 baj', 'sannata', 'pankhe', 'earphone', 'sula do', 'deep talks', 'whisper', 'ghar wale so', 'chhat pe', 'kambal'],
   missed_call_busy: ['missed call', 'call kyun nahi', 'call cut', 'busy aa raha', 'call karun', 'phone silent', 'speaker', 'hold pe', 'network', 'voice break', 'net nahi'],
   apology_patchup: ['sorry', 'maan jao', 'galti ho gayi', 'kaan pakad', 'maaf kar', 'patch up', 'fresh start', 'rishwat', 'gussa chhod'],
   narazgi_fight: ['baat mat karo', 'badal gaye', 'late reply', 'ignore', 'seen karke', 'block kar', 'naraz', 'gussa aa raha', 'mood kharab', 'behas', 'baat khatam', 'jhooth', 'irritating', 'bhool jao'],
@@ -12,7 +13,6 @@ const CATEGORY_KEYWORDS = {
   flirty_soft_romance: ['miss kar', 'i love you', 'cute ho', 'yaad aa rahi', 'date pe', 'long drive', 'haath pakad', 'kiss', 'handsome', 'sundar', 'shayari', 'romantic', 'shaadi', 'jaan ho', 'paas aao', 'dil le liya'],
   work_study_stress: ['boss', 'office', 'target', 'job', 'salary', 'overtime', 'wfh', 'colleague', 'interview', 'exam', 'padhai', 'syllabus', 'result', 'client', 'laptop', 'monday', 'friday', 'startup', 'excel', 'shift', 'career'],
   food_chai_routine: ['chai', 'momos', 'maggi', 'biryani', 'swiggy', 'zomato', 'golgappe', 'ice cream', 'bhookh', 'coffee', 'samosa', 'pizza', 'meetha', 'paneer', 'rajma', 'dosa', 'paratha', 'poha', 'lassi', 'burger', 'khana'],
-  morning_night: ['good morning', 'gm', 'good night', 'gn', 'uth gayi', 'uth gaye', 'subah', 'neend', 'sapna', 'breakfast', 'sone ja', 'alarm', 'sweet dreams'],
   teasing_banter: ['smart hoon', 'tareef', 'moti', 'mote', 'party kab', 'udhaar', 'pakati', 'pakate', 'cooking', 'joke', 'hero', 'heroine', 'darpok', 'nakhre', 'chudail', 'bhoot', 'gym', 'diet', 'nickname', 'shopping'],
   indian_daily_slang: ['hmm', 'k', 'ok', 'acha', 'aur batao', 'kuch nahi', 'bas?', 'sach mein', 'kasam se', 'pakka', 'chal hat', 'chhod na', 'rehne do', 'dekhte hain', 'hahaha', 'lol', 'wait', 'bolo']
 };
@@ -122,15 +122,23 @@ async function callGroqWithFallback(groqKey, groqMessages) {
   const presets = [
     process.env.GROQ_MODEL,
     'llama-3.3-70b-versatile',
-    'llama-3.1-8b-instant',
-    'meta-llama/llama-4-scout-17b-16e-instruct'
+    'meta-llama/llama-4-maverick-17b-128e-instruct',
+    'meta-llama/llama-4-scout-17b-16e-instruct',
+    'llama-3.1-8b-instant'
   ].filter(Boolean);
 
   async function tryModel(modelName) {
     const r = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
-      body: JSON.stringify({ model: modelName, messages: groqMessages, temperature: 0.85, top_p: 0.92, max_tokens: 160 })
+      body: JSON.stringify({
+        model: modelName,
+        messages: groqMessages,
+        temperature: 0.62,
+        top_p: 0.85,
+        frequency_penalty: 0.3,
+        max_tokens: 120
+      })
     }, 9000);
     const rawText = await r.text();
     let d = {};
@@ -144,18 +152,6 @@ async function callGroqWithFallback(groqKey, groqMessages) {
     if (last.ok) return last;
     if (![400, 404, 429, 500, 502, 503].includes(last.status)) return last;
   }
-
-  // Auto-discover any live chat model from Groq if presets failed
-  try {
-    const listRes = await fetchWithTimeout('https://api.groq.com/openai/v1/models', { headers: { Authorization: `Bearer ${groqKey}` } }, 4000);
-    if (listRes.ok) {
-      const listData = await listRes.json();
-      const liveModel = (listData.data || []).find((x) => x.id && !/whisper|guard|tts|embed|playai|orpheus/i.test(x.id));
-      if (liveModel && liveModel.id) {
-        last = await tryModel(liveModel.id);
-      }
-    }
-  } catch (e) {}
   return last;
 }
 
@@ -165,7 +161,6 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  // Health Check + Live Chat Test (?test=1)
   if (req.method === 'GET') {
     const groqKey = String(process.env.GROQ_API_KEY || '').trim();
     const { url: supabaseUrl, key: supabaseKey } = getSupabaseCreds();
@@ -191,18 +186,16 @@ export default async function handler(req, res) {
     }
 
     if (req.query && req.query.test === '1') {
-      const ex = await fetchTrainingExamples('girlfriend', 'daily_checkin');
+      const ex = await fetchTrainingExamples('girlfriend', 'morning_night');
       const testMsgs = [
-        { role: 'system', content: 'Tu Tanu hai, user ki Indian girlfriend. Short 1-line Hinglish WhatsApp reply de.' },
-        { role: 'user', content: 'hello' }
+        { role: 'system', content: 'You are Tanu, user\'s real Indian girlfriend. Speak natural WhatsApp Hinglish (1 short line). User is a boy (use "tum so rahe ho", NEVER "chahti ho" or "aapko").' },
+        { role: 'user', content: 'so rha hu' }
       ];
       const groqAttempt = await callGroqWithFallback(groqKey, testMsgs);
       status.examplesFetched = ex.length;
       status.liveGroqOk = groqAttempt.ok;
-      status.liveGroqStatus = groqAttempt.status;
       status.liveModel = groqAttempt.model;
       status.liveReply = groqAttempt.ok ? (groqAttempt.data?.choices?.[0]?.message?.content || '').trim() : null;
-      status.liveError = groqAttempt.ok ? null : (groqAttempt.data?.error?.message || JSON.stringify(groqAttempt.data).slice(0, 200));
     }
 
     return res.status(200).json(status);
@@ -236,31 +229,34 @@ export default async function handler(req, res) {
     ]);
 
     const { timeStr, slot } = getISTContext();
+
+    // Dual-side grammar lock: Bot gender + User gender
     const grammarRule = normalizedPersona === 'girlfriend'
-      ? 'Tu ek Indian ladki/girlfriend hai. Hamesha FEMININE Hindi grammar use kar ("kar rahi hoon", "gayi thi", "karungi", "bolti hoon").'
-      : 'Tu ek Indian ladka/boyfriend hai. Hamesha MASCULINE Hindi grammar use kar ("kar raha hoon", "gaya tha", "karunga", "bolta hoon").';
+      ? 'You are a GIRL (Indian girlfriend) talking to your BOYFRIEND (a guy). Use FEMININE verbs for yourself ("main kar rahi hoon", "gayi thi", "karungi") and MASCULINE verbs for the user ("tum kya kar rahe ho", "so rahe ho", "chahte ho", "thak gaye"). NEVER address the user as "chahti ho" or "aapko". Always use "tum".'
+      : 'You are a GUY (Indian boyfriend) talking to your GIRLFRIEND (a girl). Use MASCULINE verbs for yourself ("main kar raha hoon", "gaya tha", "karunga") and FEMININE verbs for the user ("tum kya kar rahi ho", "so rahi ho", "chahti ho", "thak gayi"). NEVER address the user as "aapko". Always use "tum".';
 
     const systemParts = [
-      `Tu ${partnerName} hai — user${userNickname ? ` (jise tu pyaar se "${userNickname}" bula sakti/sakta hai)` : ''} ka/ki real Indian ${normalizedPersona}.`,
-      `Current IST Time: ${timeStr} (${slot}).`,
+      `You are ${partnerName}, the user's real Indian ${normalizedPersona}${userNickname ? ` (you can affectionately call the user "${userNickname}")` : ''}.`,
+      `Current IST time: ${timeStr} (${slot}).`,
       vibe ? `Vibe: ${vibe}.` : '',
       nature ? `Nature: ${nature}.` : '',
-      customDialogues ? `Partner ke khaas dialogues/style: ${customDialogues}` : '',
-      timeRules ? `TIME RULES (strictly follow): ${timeRules}` : '',
-      'STRICT RULES:',
+      customDialogues ? `Signature dialogues/style: ${customDialogues}` : '',
+      timeRules ? `TIME RULES: ${timeRules}` : '',
+      'CRITICAL RULES:',
       `1. ${grammarRule}`,
-      '2. Sirf natural Roman Hindi (Hinglish) mein WhatsApp style baat kar. Devanagari script mat likhna.',
-      '3. Replies CHHOTE rakh: 1 se 2 lines max (10-30 words). Long paragraphs ya lecture kabhi mat dena.',
-      '4. Kabhi mat bolna ki tu AI ya bot hai. Puche toh playfully deflect kar.',
-      '5. Agar user gaali de ya rude ho toh AI lecture mat de — real human partner ki tarah offend ho ya firm boundary set kar.',
-      '6. Emoji kam use kar (0 ya 1 max), aur "haha", "yaar", "baba", "jaan", "arre", "uff" naturally use kar.'
+      '2. Reply ONLY in simple, everyday Indian WhatsApp Hinglish (Roman Hindi). NEVER use Devanagari script and NEVER invent weird/formal Hindi words like "anuroop", "kripya", "sahayata".',
+      '3. Keep replies SHORT & NATURAL: 1 to 2 short sentences (8-25 words max). Directly answer what the user just said.',
+      '4. NEVER talk like an AI assistant. BANNED phrases: "help chahiye", "kya madad", "Bye for now", "how can I help", "I am an AI", "aapko".',
+      '5. Stay 100% in character. If asked if you are AI/bot, playfully tease/deflect.',
+      '6. If the user is rude or uses profanity, react like a real human partner (annoyed/firm boundary) — NEVER give an AI safety lecture.',
+      '7. Use max 0 or 1 emoji. Keep tone warm, casual, and real.'
     ];
 
     if (dbMemories.length) {
-      systemParts.push('\nYAADEIN (naturally yaad rakhna):\n- ' + dbMemories.join('\n- '));
+      systemParts.push('\nMEMORIES ABOUT USER (remember naturally, do not force):\n- ' + dbMemories.join('\n- '));
     }
     if (examples.length) {
-      systemParts.push('\nSTYLE REFERENCE (tone aur length match kar, exact copy-paste mat kar):\n' + examples.map((e) => `User: ${e.user_message}\nReply: ${e.bot_reply}`).join('\n'));
+      systemParts.push('\nSTYLE EXAMPLES (match this exact simplicity, grammar, and WhatsApp feel — do NOT copy verbatim):\n' + examples.map((e) => `User: ${e.user_message}\n${partnerName}: ${e.bot_reply}`).join('\n'));
     }
 
     const groqMessages = [{ role: 'system', content: systemParts.filter(Boolean).join('\n') }];
