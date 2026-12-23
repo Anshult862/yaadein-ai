@@ -603,4 +603,1721 @@
   <div id="screen-sleep" class="screen hidden" style="z-index:45;">
     <div class="top-bar" style="background:transparent; border:none;">
       <button id="sleep-top-back" class="icon-btn">⌄</button>
-      <div class="btn-soft" style="border-radius:999px; font-size:12px;">Silent Blank Call
+      <div class="btn-soft" style="border-radius:999px; font-size:12px;">Silent Blank Call • ₹0 In-App</div>
+      <div style="width:38px;"></div>
+    </div>
+
+    <div class="center-col" style="justify-content:space-between; padding-top:8px; padding-bottom:28px;">
+      <div style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+        <div class="call-circle">
+          <div id="sleep-avatar" class="call-circle-inner">🌙</div>
+        </div>
+        <div style="font-size:20px; font-weight:800;"><span id="sleep-name">Aanya</span> <span style="color:var(--green);">●</span></div>
+        <div id="sleep-timer" style="font-size:36px; font-weight:800; letter-spacing:1px;">00:00:00</div>
+        <p id="sleep-whisper" style="font-size:13.5px; color:var(--text-sub); font-style:italic; min-height:20px;">Bas call pe raho, sukoon se aaram karo ✨</p>
+      </div>
+
+      <div class="card" style="width:100%; text-align:left;">
+        <div style="font-weight:800; font-size:14.5px;">Room Ambiance</div>
+        <div class="amb-grid" id="amb-grid">
+          <button class="amb-btn" data-amb="silent">🔇 Silent</button>
+          <button class="amb-btn active" data-amb="fan">🌀 Fan</button>
+          <button class="amb-btn" data-amb="rain">🌧️ Rain</button>
+          <button class="amb-btn" data-amb="ac">❄️ AC</button>
+        </div>
+      </div>
+
+      <div class="call-controls">
+        <button id="sleep-mute-btn" class="round-ctrl" title="Mute">🎙️</button>
+        <button id="sleep-end-btn" class="round-end" title="End Call">📞</button>
+        <button id="sleep-chat-btn" class="round-ctrl" title="Back to Chat">💬</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 1v1 GAMES SCREEN (MINI LUDO & ZERO-KANTA) -->
+  <div id="screen-games" class="screen hidden" style="z-index:30;">
+    <div class="top-bar">
+      <button class="icon-btn" data-go-chat="1">←</button>
+      <div style="font-weight:800; font-size:16px;" id="games-title">Play with Aanya</div>
+      <div style="width:38px;"></div>
+    </div>
+    <div class="scroll-area" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="seg-tabs" style="max-width:none;">
+        <button id="game-tab-ludo" class="seg-tab active">🎲 Mini Ludo</button>
+        <button id="game-tab-ttt" class="seg-tab">⭕ Zero-Kanta (X-O)</button>
+      </div>
+
+      <!-- Mini Ludo Panel -->
+      <div id="panel-ludo" style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+        <div class="btn-soft" style="border-radius:999px; font-size:12px;" id="ludo-partner-label">Aanya (Red)</div>
+        <div id="ludo-board" class="ludo-board"></div>
+        <div class="btn-soft" style="border-radius:999px; font-size:12px; color:#2563EB;">You (Blue)</div>
+
+        <div class="card" style="width:100%; display:flex; align-items:center; gap:10px; padding:12px;">
+          <div id="ludo-banter-av" class="mini-av">A</div>
+          <div style="font-size:13.5px; line-height:1.35;" id="ludo-banter">Roll karo dice! Dekhte hain kaun pehle crown tak pahunchta hai 😤</div>
+        </div>
+
+        <div class="card" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+            <span id="ludo-turn-badge" class="btn-soft" style="border-radius:999px; font-size:12px;">● Your Turn</span>
+            <span id="ludo-dice-face" style="font-size:28px;">🎲</span>
+            <button id="ludo-reset-btn" class="btn-soft" style="font-size:12px;">Reset</button>
+          </div>
+          <button id="ludo-roll-btn" class="btn-primary">Roll Dice 🎲</button>
+        </div>
+      </div>
+
+      <!-- Zero-Kanta Panel -->
+      <div id="panel-ttt" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="card" style="text-align:center;">
+          <p id="ttt-status" style="font-weight:700; color:var(--accent); font-size:14.5px;">Tumhari chaal hai (X)</p>
+          <div id="ttt-grid" class="ttt-grid"></div>
+          <button id="ttt-reset-btn" class="btn-primary" style="margin-top:8px;">New Match</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item" data-nav="chat"><span class="ico">💬</span><span>Chat</span></button>
+      <button class="nav-item" data-nav="vault"><span class="ico">💧</span><span>Yaadein</span></button>
+      <button class="nav-item active" data-nav="games"><span class="ico">🎲</span><span>Games</span></button>
+      <button class="nav-item" data-nav="settings"><span class="ico">⚙️</span><span>Settings</span></button>
+    </nav>
+  </div>
+
+  <!-- 7. YAADEIN VAULT SCREEN (MEMORIES + MOOD + TIME-CAPSULE) -->
+  <div id="screen-vault" class="screen hidden" style="z-index:30;">
+    <div class="top-bar">
+      <button class="icon-btn" data-go-chat="1">←</button>
+      <div style="font-weight:800; font-size:16px;">Yaadein Vault</div>
+      <span class="btn-soft" style="font-size:11px; border-radius:999px;">🔒 Private</span>
+    </div>
+    <div class="scroll-area" style="display:flex; flex-direction:column; gap:14px;">
+
+      <!-- Saved Memories -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="font-size:15.5px;">❤️ Saved Memories (<span id="vault-mem-count">0</span>)</h3>
+        </div>
+        <div id="vault-mem-list"></div>
+        <div class="row" style="margin-top:10px;">
+          <input id="new-mem-input" class="input grow" type="text" placeholder="Nayi yaad add karo (e.g. Adrak Chai)" style="padding:10px 12px;" />
+          <button id="add-mem-btn" class="btn-primary" style="width:auto; padding:10px 16px;">＋</button>
+        </div>
+      </div>
+
+      <!-- Daily Mood Check -->
+      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <h3 style="font-size:15.5px;">😊 Daily Mood Check</h3>
+        <div id="mood-display" style="font-size:18px; font-weight:800; color:var(--accent);">7/10 — Thoda Better 😊</div>
+        <input id="mood-slider" type="range" min="1" max="10" value="7" style="width:100%; accent-color:var(--accent);" />
+        <div class="chip-group" id="mood-chips">
+          <button class="chip" data-score="3" data-lbl="Low">😔 Low</button>
+          <button class="chip" data-score="5" data-lbl="Okay">😐 Okay</button>
+          <button class="chip active" data-score="7" data-lbl="Thoda Better">😊 Thoda Better</button>
+          <button class="chip" data-score="9" data-lbl="Great">🥰 Great</button>
+        </div>
+        <button id="save-mood-btn" class="btn-soft" style="align-self:flex-start;">Save Today's Mood ✓</button>
+      </div>
+
+      <!-- Future Time-Capsule Notes -->
+      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <h3 style="font-size:15.5px;">⏳ Future Time-Capsule Notes</h3>
+        <div id="capsule-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <input id="cap-title" class="input" type="text" placeholder="When to open (e.g. Open on Rainy Day)" style="padding:10px 12px;" />
+        <input id="cap-note" class="input" type="text" placeholder="Message for future you..." style="padding:10px 12px;" />
+        <button id="add-capsule-btn" class="btn-primary" style="padding:11px;">＋ Add Capsule</button>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item" data-nav="chat"><span class="ico">💬</span><span>Chat</span></button>
+      <button class="nav-item active" data-nav="vault"><span class="ico">💧</span><span>Yaadein</span></button>
+      <button class="nav-item" data-nav="games"><span class="ico">🎲</span><span>Games</span></button>
+      <button class="nav-item" data-nav="settings"><span class="ico">⚙️</span><span>Settings</span></button>
+    </nav>
+  </div>
+
+  <!-- 8. SETTINGS & PRIVACY SCREEN -->
+  <div id="screen-settings" class="screen hidden" style="z-index:30;">
+    <div class="top-bar">
+      <button class="icon-btn" data-go-chat="1">←</button>
+      <div style="font-weight:800; font-size:16px;">Settings & Privacy</div>
+      <div style="width:38px;"></div>
+    </div>
+    <div class="scroll-area" style="display:flex; flex-direction:column; gap:14px;">
+
+      <div class="pro-banner">
+        <div>
+          <div style="font-weight:800; font-size:18px;">✨ Yadain Pro • ₹99/month</div>
+          <div style="font-size:12.5px; opacity:0.95; margin-top:3px;">Unlimited Hinglish Chats • Deep Memory Vault • 1v1 Games</div>
+        </div>
+        <button id="open-pro-btn" style="background:#fff; color:#FF5E62; font-weight:800; padding:11px; border-radius:14px; cursor:pointer;">Upgrade Now ✨</button>
+      </div>
+
+      <!-- Partner Editor -->
+      <div class="card" style="display:flex; flex-direction:column; gap:11px;">
+        <h3 style="font-size:15.5px;">Partner Persona & DP</h3>
+        <div class="row">
+          <div class="field grow">
+            <label>Persona</label>
+            <select id="set-gender" class="input">
+              <option value="female">Girl</option>
+              <option value="male">Boy</option>
+            </select>
+          </div>
+          <div class="field grow">
+            <label>Partner Name</label>
+            <input id="set-pname" class="input" type="text" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Tumhara Naam / Nickname</label>
+          <input id="set-nick" class="input" type="text" />
+        </div>
+        <div class="row">
+          <div class="field grow">
+            <label>Regional Vibe</label>
+            <select id="set-vibe" class="input">
+              <option value="tier23">Tier 2/3</option>
+              <option value="tier1">Tier 1 Metro</option>
+              <option value="up_bihar">UP / Bihar Desi</option>
+            </select>
+          </div>
+          <div class="field grow">
+            <label>Nature</label>
+            <select id="set-nature" class="input">
+              <option value="caring">Caring</option>
+              <option value="nakhre">Nakhre / Dramatic</option>
+              <option value="teasing">Sarcastic / Teasing</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Partner Profile Photo (DP)</label>
+          <input id="set-dp" class="input" type="file" accept="image/*" />
+        </div>
+        <div class="row">
+          <button id="save-partner-btn" class="btn-primary grow">Save Partner</button>
+          <button id="reopen-wa-btn" class="btn-soft">💬 W/A Import</button>
+        </div>
+      </div>
+
+      <!-- App Preferences -->
+      <div class="card" style="padding:4px 16px;">
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:700; font-size:14.5px;">☀️ Auto Day / Night Theme</div>
+            <div style="font-size:12px; color:var(--text-sub);">Day (6 AM–8 PM), Night automatically</div>
+          </div>
+          <label class="switch"><input id="toggle-auto-theme" type="checkbox" /><span class="slider-t"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:700; font-size:14.5px;">🌙 Manual Night Mode</div>
+            <div style="font-size:12px; color:var(--text-sub);">Switch theme anytime</div>
+          </div>
+          <label class="switch"><input id="toggle-night-mode" type="checkbox" /><span class="slider-t"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:700; font-size:14.5px;">🔒 4-Digit App PIN Lock</div>
+            <div id="pin-status-sub" style="font-size:12px; color:var(--text-sub);">Off</div>
+          </div>
+          <label class="switch"><input id="toggle-pin-lock" type="checkbox" /><span class="slider-t"></span></label>
+        </div>
+        <div id="install-app-row" class="toggle-row hidden">
+          <div>
+            <div style="font-weight:700; font-size:14.5px;">📲 Install Yadain App</div>
+            <div style="font-size:12px; color:var(--text-sub);">Home screen par real app jaisa add karo</div>
+          </div>
+          <button id="install-app-btn" class="btn-soft" style="color:var(--accent);">Install</button>
+        </div>
+      </div>
+
+      <!-- Danger Zone -->
+      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:12px; font-weight:800; color:var(--danger); letter-spacing:0.6px;">DANGER ZONE</div>
+        <button id="wipe-all-btn" class="btn-outline" style="color:var(--danger); border-color:var(--danger);">🗑️ 1-Tap Wipe All Chats & Memories</button>
+        <button id="logout-btn" class="btn-soft" style="width:100%;">Logout</button>
+      </div>
+
+      <p style="text-align:center; font-size:12px; color:var(--text-sub); padding-bottom:8px;">Yadain v1.0 • Made with ❤️ in India</p>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item" data-nav="chat"><span class="ico">💬</span><span>Chat</span></button>
+      <button class="nav-item" data-nav="vault"><span class="ico">💧</span><span>Yaadein</span></button>
+      <button class="nav-item" data-nav="games"><span class="ico">🎲</span><span>Games</span></button>
+      <button class="nav-item active" data-nav="settings"><span class="ico">⚙️</span><span>Settings</span></button>
+    </nav>
+  </div>
+
+  <!-- 9. YADAIN PRO SCREEN -->
+  <div id="screen-pro" class="screen hidden" style="z-index:50;">
+    <div class="top-bar" style="background:transparent; border:none;">
+      <button id="close-pro-btn" class="icon-btn">✕</button>
+      <span class="btn-soft" style="border-radius:999px; font-size:12px; color:var(--accent);">3-Day Free Trial</span>
+    </div>
+    <div class="scroll-area" style="display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center;">
+      <h2 style="font-size:24px; font-weight:800;">Yadain Pro ✨</h2>
+      <p style="font-size:16px; font-weight:700;">Apni Baatein Bina Limit Ke</p>
+      <p style="font-size:12.5px; color:var(--text-sub);">No Auto-Debit • Instant UPI Pass</p>
+
+      <div class="card" style="width:100%; text-align:left; display:flex; flex-direction:column; gap:9px; font-size:13.5px;">
+        <div style="font-weight:800; color:var(--accent); font-size:12.5px;">✨ YADAIN PRO BENEFITS</div>
+        <div>✅ Unlimited Hinglish Chats & 2 AM Check-Ins</div>
+        <div>✅ WhatsApp .txt Import & Deep Memory Vault</div>
+        <div>✅ Unlimited Blank Call (Silent, Fan, Rain, AC)</div>
+        <div>✅ Mini Ludo, Zero-Kanta & Unlimited Jokes/Shayari</div>
+        <div>✅ Future Time-Capsule Notes & Auto Day/Night</div>
+      </div>
+
+      <div class="row" style="width:100%;">
+        <div class="card grow" id="plan-29" style="cursor:pointer;">
+          <div style="font-size:13px; font-weight:700;">7-Day Starter</div>
+          <div style="font-size:26px; font-weight:800; margin:4px 0;">₹29</div>
+          <div style="font-size:11.5px; color:var(--text-sub);">One-time UPI</div>
+        </div>
+        <div class="card grow" id="plan-99" style="cursor:pointer; border:2px solid var(--accent);">
+          <div style="font-size:11px; font-weight:800; color:#D97706;">★ BEST VALUE</div>
+          <div style="font-size:13px; font-weight:700;">30-Day Pass</div>
+          <div style="font-size:26px; font-weight:800; margin:4px 0;">₹99</div>
+          <div style="font-size:11.5px; color:var(--text-sub);">No Auto-Debit</div>
+        </div>
+      </div>
+
+      <button id="pro-pay-btn" class="btn-primary">Pay ₹99 via UPI →</button>
+      <p style="font-size:12px; color:var(--text-sub);">🔒 Privacy & 4-Digit PIN are always Free</p>
+    </div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+  // ================= SUPABASE CONFIG =================
+  const SUPABASE_URL = "https://pdobqugpkeokjbxwzooq.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_lMPlNUrag-TjoGaAESXE8A__nSLSy87";
+  // ===================================================
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true }
+  });
+
+  // App State
+  let currentUser = null;
+  let userSettings = null;
+  let currentPartner = null;
+  let messages = [];
+  let memories = [];
+  let capsules = [];
+  let authMode = "login";
+  let activeScreen = "boot";
+  let isSending = false;
+  let pendingImage = null;
+  let pendingDp = null;
+  let onbMode = "new";
+  let onbDp = null;
+  let waFromSettings = false;
+  let isAdminMode = localStorage.getItem("yadain_admin_mode") === "1";
+
+  // Double-back guard
+  let lastBackTap = 0;
+
+  // Block, Call & Sleep State
+  let blockedUntil = 0, blockInterval = null, rudeCount = 0;
+  let callTimes = [], callAudioCtx = null, callRingTimer = null, callEndTimer = null;
+  let sleepAudioCtx = null, sleepSec = 0, sleepInterval = null, sleepWhisperInterval = null, currentAmbiance = "fan", sleepMuted = false;
+
+  // WhatsApp Import Local State
+  let waParsedLines = [], waSenders = [], waExtracted = null;
+
+  // Helpers
+  const $ = (id) => document.getElementById(id);
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  function getIstHour() {
+    return Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(new Date()));
+  }
+  function formatTime(iso) {
+    const d = iso ? new Date(iso) : new Date();
+    return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+  }
+
+  // ================= 1. THEME ENGINE (DAY MODE DEFAULT) =================
+  function applyTheme() {
+    let isNight = false;
+    if (userSettings) {
+      if (userSettings.auto_theme) {
+        const hr = getIstHour();
+        isNight = (hr >= 20 || hr < 6);
+      } else {
+        isNight = userSettings.theme_mode === "night";
+      }
+    }
+    document.body.classList.toggle("night", isNight);
+    $("meta-theme-color").setAttribute("content", isNight ? "#0E0E15" : "#FFF9F4");
+    $("toggle-auto-theme").checked = userSettings ? !!userSettings.auto_theme : false;
+    $("toggle-night-mode").checked = isNight;
+    const qt = $("quick-theme-btn");
+    if (qt) qt.textContent = isNight ? "☀️" : "🌙";
+    updateMemoryPill();
+  }
+
+  // ================= 2. SCREEN ROUTING + DOUBLE-BACK GUARD =================
+  function showScreen(name, pushHistory = true) {
+    activeScreen = name;
+    ["boot","pin","auth","onboarding","chat","call","sleep","games","vault","settings","pro"].forEach((s) => {
+      $("screen-" + s).classList.toggle("hidden", s !== name);
+    });
+    if (pushHistory && name !== "boot" && name !== "pin") {
+      window.history.pushState({ screen: name }, "", "#" + name);
+    }
+  }
+
+  window.addEventListener("popstate", () => {
+    if (activeScreen === "sleep") { endSleepCall(); return; }
+    if (activeScreen === "call") { stopCall(); showScreen("chat", false); return; }
+    if (activeScreen === "pro") { showScreen("settings", false); return; }
+    if (["settings", "vault", "games"].includes(activeScreen)) {
+      showScreen("chat", false);
+      window.history.pushState({ screen: "chat" }, "", "#chat");
+      return;
+    }
+    if (activeScreen === "onboarding") {
+      if (waFromSettings) {
+        waFromSettings = false;
+        showScreen("settings", false);
+        return;
+      }
+      if ($("onb-step-choose").classList.contains("hidden")) {
+        showOnbStep("choose");
+        window.history.pushState({ screen: "onboarding" }, "", "#onboarding");
+        return;
+      }
+    }
+    if (activeScreen === "chat") {
+      const now = Date.now();
+      if (now - lastBackTap < 2000) return;
+      lastBackTap = now;
+      showToast("App band karne ke liye dobara back dabayein");
+      window.history.pushState({ screen: "chat" }, "", "#chat");
+    }
+  });
+
+  // ================= 3. BOOT & SIGN UP vs LOGIN ROUTING =================
+  async function bootApp() {
+    try {
+      const { data: { session }, error } = await sb.auth.getSession();
+      if (error) throw error;
+      if (!session) {
+        applyTheme();
+        showScreen("auth", false);
+        return;
+      }
+      currentUser = session.user;
+      await loadUserAndRoute(false);
+    } catch (err) {
+      $("boot-err").textContent = "Error: " + (err?.message || "Connection failed");
+      $("boot-retry-btn").classList.remove("hidden");
+    }
+  }
+
+  $("boot-retry-btn").addEventListener("click", async () => {
+    localStorage.removeItem("yadain_partner_id");
+    await sb.auth.signOut();
+    location.reload();
+  });
+
+  async function ensureUserSettings() {
+    let { data, error } = await sb.from("user_settings").select("*").eq("user_id", currentUser.id).maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      const { data: created, error: cErr } = await sb
+        .from("user_settings")
+        .insert({
+          user_id: currentUser.id,
+          auto_theme: false,
+          theme_mode: "day",
+          onboarding_done: false
+        })
+        .select()
+        .single();
+      if (cErr) throw cErr;
+      data = created;
+      localStorage.setItem("yadain_day_default_v2", "1");
+    } else if (!localStorage.getItem("yadain_day_default_v2")) {
+      data.auto_theme = false;
+      data.theme_mode = "day";
+      localStorage.setItem("yadain_day_default_v2", "1");
+      sb.from("user_settings").update({ auto_theme: false, theme_mode: "day" }).eq("user_id", currentUser.id).then(() => {});
+    }
+    userSettings = data;
+    applyTheme();
+  }
+
+  async function loadUserAndRoute(isJustSignedUp = false) {
+    await ensureUserSettings();
+
+    if (!isJustSignedUp && userSettings.app_pin && !sessionStorage.getItem("yadain_pin_ok")) {
+      openPinUnlock();
+      return;
+    }
+
+    const { data: partnersList, error: pErr } = await sb
+      .from("partners")
+      .select("*")
+      .eq("user_id", currentUser.id)
+      .order("created_at", { ascending: false });
+    if (pErr) throw pErr;
+
+    if (isJustSignedUp || !userSettings.onboarding_done || !partnersList || partnersList.length === 0) {
+      waFromSettings = false;
+      showOnbStep("choose");
+      showScreen("onboarding", true);
+      return;
+    }
+
+    const savedId = localStorage.getItem("yadain_partner_id");
+    const chosen = partnersList.find((p) => p.id === savedId) || partnersList[0];
+    await activatePartner(chosen);
+    window.history.replaceState({ screen: "chat" }, "", "#chat");
+    window.history.pushState({ screen: "chat" }, "", "#chat");
+    showScreen("chat", false);
+  }
+
+  // ================= 4. 4-DIGIT PIN UNLOCK =================
+  let pinEntry = "";
+  function openPinUnlock() {
+    pinEntry = "";
+    $("pin-err").textContent = "";
+    renderPinDots();
+    const pad = $("pin-pad");
+    pad.innerHTML = "";
+    ["1","2","3","4","5","6","7","8","9","✕","0","⌫"].forEach((k) => {
+      const b = document.createElement("button");
+      b.className = "pin-key";
+      b.textContent = k;
+      b.onclick = () => {
+        if (k === "✕") pinEntry = "";
+        else if (k === "⌫") pinEntry = pinEntry.slice(0, -1);
+        else if (pinEntry.length < 4) pinEntry += k;
+        renderPinDots();
+        if (pinEntry.length === 4) {
+          if (pinEntry === userSettings.app_pin) {
+            sessionStorage.setItem("yadain_pin_ok", "1");
+            loadUserAndRoute(false);
+          } else {
+            $("pin-err").textContent = "Galat PIN, dobara try karo";
+            pinEntry = "";
+            renderPinDots();
+          }
+        }
+      };
+      pad.appendChild(b);
+    });
+    showScreen("pin", false);
+  }
+  function renderPinDots() {
+    [...$("pin-dots").children].forEach((d, i) => d.classList.toggle("filled", i < pinEntry.length));
+  }
+
+  // ================= 5. AUTH UI (LOGIN vs SIGN UP TABS) =================
+  function setAuthMode(mode) {
+    authMode = mode;
+    $("tab-login").classList.toggle("active", mode === "login");
+    $("tab-signup").classList.toggle("active", mode === "signup");
+    $("signup-consent-wrap").classList.toggle("hidden", mode !== "signup");
+    $("auth-submit-btn").textContent = mode === "login" ? "Login to Chat →" : "Create Account & Setup →";
+    $("auth-err").textContent = "";
+  }
+  $("tab-login").onclick = () => setAuthMode("login");
+  $("tab-signup").onclick = () => setAuthMode("signup");
+
+  $("auth-submit-btn").onclick = async () => {
+    const email = $("auth-email").value.trim();
+    const password = $("auth-pass").value.trim();
+    $("auth-err").textContent = "";
+    if (!email || password.length < 6) {
+      $("auth-err").textContent = "Valid email aur min 6-char password daalo.";
+      return;
+    }
+    if (authMode === "signup" && !$("auth-consent").checked) {
+      $("auth-err").textContent = "Please 18+ consent checkbox tick karo.";
+      return;
+    }
+
+    $("auth-submit-btn").disabled = true;
+    try {
+      if (authMode === "signup") {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) throw error;
+        if (!data.session) {
+          $("auth-err").textContent = "Account ban gaya! Supabase -> Authentication -> Email -> 'Confirm email' OFF karo, phir Login tab se login karo.";
+          return;
+        }
+        currentUser = data.user;
+        await loadUserAndRoute(true);
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        currentUser = data.user;
+        await loadUserAndRoute(false);
+      }
+    } catch (err) {
+      $("auth-err").textContent = err?.message || "Auth failed";
+    } finally {
+      $("auth-submit-btn").disabled = false;
+    }
+  };
+
+  // ================= 6. ONBOARDING (NEW / NORMAL FORM / WHATSAPP .TXT) =================
+  let selectedVibe = "tier23", selectedNature = "caring";
+  function showOnbStep(step) {
+    $("onb-step-choose").classList.toggle("hidden", step !== "choose");
+    $("onb-step-form").classList.toggle("hidden", step !== "form");
+    $("onb-step-wa").classList.toggle("hidden", step !== "wa");
+    $("onb-back-btn").classList.toggle("hidden", step === "choose" && !waFromSettings);
+  }
+  $("onb-back-btn").onclick = () => {
+    if (waFromSettings) {
+      waFromSettings = false;
+      showScreen("settings", false);
+    } else {
+      showOnbStep("choose");
+    }
+  };
+
+  document.querySelectorAll(".onb-option").forEach((btn) => {
+    btn.onclick = () => {
+      onbMode = btn.dataset.mode;
+      if (onbMode === "whatsapp") {
+        showOnbStep("wa");
+      } else {
+        $("onb-extra-fields").classList.toggle("hidden", onbMode !== "form");
+        showOnbStep("form");
+      }
+    };
+  });
+
+  $("onb-gender").onchange = () => {
+    const g = $("onb-gender").value;
+    if ($("onb-pname").value === "Aanya" || $("onb-pname").value === "Aarav" || !$("onb-pname").value) {
+      $("onb-pname").value = g === "female" ? "Aanya" : "Aarav";
+    }
+  };
+
+  document.querySelectorAll("#onb-vibe-chips .chip").forEach((c) => {
+    c.onclick = () => {
+      document.querySelectorAll("#onb-vibe-chips .chip").forEach((x) => x.classList.remove("active"));
+      c.classList.add("active");
+      selectedVibe = c.dataset.val;
+    };
+  });
+  document.querySelectorAll("#onb-nature-chips .chip").forEach((c) => {
+    c.onclick = () => {
+      document.querySelectorAll("#onb-nature-chips .chip").forEach((x) => x.classList.remove("active"));
+      c.classList.add("active");
+      selectedNature = c.dataset.val;
+    };
+  });
+
+  $("onb-dp").onchange = async (e) => {
+    const f = e.target.files?.[0];
+    if (f) onbDp = (await compressImage(f, 240, 0.72)).dataUrl;
+  };
+
+  $("onb-finish-btn").onclick = async () => {
+    const gender = $("onb-gender").value;
+    const name = $("onb-pname").value.trim() || (gender === "female" ? "Aanya" : "Aarav");
+    const nick = $("onb-nick").value.trim();
+    const dialogues = $("onb-dialogues").value.trim();
+    const memText = $("onb-memory").value.trim();
+    $("onb-err").textContent = "";
+    $("onb-finish-btn").disabled = true;
+
+    try {
+      const { data: partner, error } = await sb.from("partners").insert({
+        user_id: currentUser.id,
+        name,
+        gender,
+        vibe: selectedVibe,
+        nature: selectedNature,
+        user_nickname: nick,
+        avatar_url: onbDp || null,
+        custom_dialogues: dialogues,
+        onboarding_mode: onbMode
+      }).select().single();
+      if (error) throw error;
+
+      if (nick) {
+        await sb.from("memories").insert({ user_id: currentUser.id, partner_id: partner.id, category: "pet_name", fact: `Pet Name: ${nick}` });
+      }
+      if (memText) {
+        const items = memText.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).slice(0, 4);
+        for (const fact of items) {
+          await sb.from("memories").insert({ user_id: currentUser.id, partner_id: partner.id, category: "general", fact });
+        }
+      }
+
+      await sb.from("user_settings").update({ user_nickname: nick, onboarding_done: true }).eq("user_id", currentUser.id);
+      userSettings.onboarding_done = true;
+      await activatePartner(partner);
+      window.history.replaceState({ screen: "chat" }, "", "#chat");
+      window.history.pushState({ screen: "chat" }, "", "#chat");
+      showScreen("chat", false);
+    } catch (err) {
+      $("onb-err").textContent = err?.message || "Setup failed";
+    } finally {
+      $("onb-finish-btn").disabled = false;
+    }
+  };
+
+  // --- WhatsApp .txt Local Parser (Zero Raw Upload) ---
+  function sanitizeText(t) {
+    return t.replace(/\b\d{4,12}\b/g, "[hidden]").replace(/<Media omitted>/gi, "").trim();
+  }
+  $("wa-file-input").onchange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const raw = await file.text();
+    const lines = raw.split(/\r?\n/);
+    const regex = /^\[?(\d{1,2}[\/\.\-]\d{1,2}[\/\.\-]\d{2,4}),?\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[apAP][mM])?)\]?\s*(?:-|–)?\s*([^:]+):\s*(.+)$/;
+    waParsedLines = [];
+    const senderCounts = {};
+    for (const line of lines) {
+      const m = line.match(regex);
+      if (m) {
+        const sender = m[3].trim();
+        const text = sanitizeText(m[4]);
+        if (!text || /end-to-end encrypted/i.test(text)) continue;
+        waParsedLines.push({ time: m[2], sender, text });
+        senderCounts[sender] = (senderCounts[sender] || 0) + 1;
+      }
+    }
+    waSenders = Object.keys(senderCounts).sort((a, b) => senderCounts[b] - senderCounts[a]);
+    if (waSenders.length === 0) {
+      showToast("Valid WhatsApp .txt format nahi mila");
+      return;
+    }
+    const sel = $("wa-sender-select");
+    sel.innerHTML = waSenders.map((s) => `<option value="${s}">${s} (${senderCounts[s]} msgs)</option>`).join("");
+    $("wa-sender-pick").classList.remove("hidden");
+    $("wa-pname").value = waSenders[0];
+    buildWaReview(waSenders[0]);
+  };
+
+  $("wa-sender-select").onchange = () => {
+    $("wa-pname").value = $("wa-sender-select").value;
+    buildWaReview($("wa-sender-select").value);
+  };
+
+  function buildWaReview(partnerSender) {
+    const partnerMsgs = waParsedLines.filter((l) => l.sender === partnerSender);
+    const avgLen = Math.round(partnerMsgs.reduce((a, b) => a + b.text.length, 0) / Math.max(1, partnerMsgs.length));
+    const emojis = (partnerMsgs.map((m) => m.text).join(" ").match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []);
+    const emojiFreq = {};
+    emojis.forEach((em) => emojiFreq[em] = (emojiFreq[em] || 0) + 1);
+    const topEmojis = Object.keys(emojiFreq).sort((a, b) => emojiFreq[b] - emojiFreq[a]).slice(0, 4).join(" ") || "🥺 😂 ❤️";
+
+    const pairs = [];
+    for (let i = 1; i < waParsedLines.length && pairs.length < 10; i++) {
+      const prev = waParsedLines[i - 1], curr = waParsedLines[i];
+      if (prev.sender !== partnerSender && curr.sender === partnerSender && prev.text.length < 100 && curr.text.length < 140) {
+        pairs.push({ user_message: prev.text, ideal_reply: curr.text });
+      }
+    }
+
+    waExtracted = {
+      items: [
+        { key: "style", label: "Hinglish Style", value: avgLen < 35 ? "Short natural bubbles" : "Expressive detailed replies", keep: true },
+        { key: "emojis", label: "Top Emojis", value: topEmojis, keep: true },
+        { key: "pairs", label: "Style Training Pairs", value: `${pairs.length} short conversation samples extracted`, keep: true }
+      ],
+      pairs
+    };
+    renderWaReview();
+    $("wa-review-card").classList.remove("hidden");
+  }
+
+  function renderWaReview() {
+    const list = $("wa-review-list");
+    list.innerHTML = "";
+    waExtracted.items.forEach((it) => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:10px; border-radius:12px; background:var(--bg-soft); gap:8px;";
+      row.innerHTML = `<div><div style="font-size:11.5px; color:var(--text-sub);">${it.label}</div><div style="font-weight:700; font-size:13.5px; ${it.keep ? "" : "text-decoration:line-through; opacity:0.5;"}">${it.value}</div></div>`;
+      const btn = document.createElement("button");
+      btn.className = "btn-soft";
+      btn.textContent = it.keep ? "✓ Keep" : "✕ Removed";
+      btn.onclick = () => { it.keep = !it.keep; renderWaReview(); };
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+  }
+
+  $("wa-discard-btn").onclick = () => {
+    waParsedLines = []; waExtracted = null;
+    $("wa-file-input").value = "";
+    $("wa-review-card").classList.add("hidden");
+    showToast("Raw .txt discarded locally");
+  };
+
+  $("wa-approve-btn").onclick = async () => {
+    if (!waExtracted) return;
+    $("wa-approve-btn").disabled = true;
+    try {
+      const gender = $("wa-gender").value;
+      const name = $("wa-pname").value.trim() || (gender === "female" ? "Aanya" : "Aarav");
+      let partner = waFromSettings ? currentPartner : null;
+      if (!partner) {
+        const { data: created, error } = await sb.from("partners").insert({
+          user_id: currentUser.id, name, gender, vibe: "tier23", nature: "caring", onboarding_mode: "whatsapp"
+        }).select().single();
+        if (error) throw error;
+        partner = created;
+      }
+
+      for (const it of waExtracted.items.filter((x) => x.keep && x.key !== "pairs")) {
+        await sb.from("memories").insert({ user_id: currentUser.id, partner_id: partner.id, category: it.key, fact: `${it.label}: ${it.value}` });
+      }
+      const keepPairs = waExtracted.items.find((x) => x.key === "pairs")?.keep;
+      if (keepPairs && waExtracted.pairs.length) {
+        await sb.from("training_examples").insert(
+          waExtracted.pairs.map((p) => ({ partner_id: partner.id, user_message: p.user_message, ideal_reply: p.ideal_reply, source: "whatsapp_import", is_active: true }))
+        );
+      }
+
+      waParsedLines = [];
+      waFromSettings = false;
+      $("wa-file-input").value = "";
+      await sb.from("user_settings").update({ onboarding_done: true }).eq("user_id", currentUser.id);
+      userSettings.onboarding_done = true;
+      await activatePartner(partner);
+      showToast("Style saved safely ✓");
+      window.history.replaceState({ screen: "chat" }, "", "#chat");
+      window.history.pushState({ screen: "chat" }, "", "#chat");
+      showScreen("chat", false);
+    } catch (err) {
+      showToast("Error: " + err.message);
+    } finally {
+      $("wa-approve-btn").disabled = false;
+    }
+  };
+
+  // ================= 7. PARTNER LOADER & UI SYNC =================
+  async function activatePartner(partner) {
+    currentPartner = partner;
+    localStorage.setItem("yadain_partner_id", partner.id);
+    syncPartnerHeader();
+
+    const [msgRes, memRes, capRes] = await Promise.all([
+      sb.from("messages").select("*").eq("partner_id", partner.id).order("created_at", { ascending: false }).limit(30),
+      sb.from("memories").select("*").eq("partner_id", partner.id).order("created_at", { ascending: false }),
+      sb.from("time_capsules").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false })
+    ]);
+
+    messages = (msgRes.data || []).reverse();
+    memories = memRes.data || [];
+    capsules = capRes.data || [];
+
+    if (messages.length === 0) {
+      const nick = partner.user_nickname ? ` ${partner.user_nickname}` : "";
+      const firstLine = partner.gender === "female"
+        ? `Heyy${nick}! Finally aa gaye, kab se wait kar rahi thi ✨ Kya chal raha hai?`
+        : `Hey${nick}! Aa gaye finally — aur batao, din kaisa ja raha hai?`;
+      await saveAndPushAi(firstLine);
+    } else {
+      renderMessages();
+    }
+
+    renderVault();
+    updateMemoryPill();
+  }
+
+  function setAvatarBox(el, fallback) {
+    if (currentPartner?.avatar_url && Date.now() >= blockedUntil) {
+      el.innerHTML = `<img src="${currentPartner.avatar_url}" alt="dp" />`;
+    } else {
+      el.textContent = fallback;
+    }
+  }
+
+  function syncPartnerHeader() {
+    if (!currentPartner) return;
+    const blocked = Date.now() < blockedUntil;
+    const init = (currentPartner.name || "A")[0].toUpperCase();
+    $("chat-partner-name").textContent = currentPartner.name;
+    $("chat-input").placeholder = `Message ${currentPartner.name}...`;
+    $("chat-partner-status").textContent = blocked ? "● Blocked" : "● Online";
+    $("chat-partner-status").classList.toggle("blocked", blocked);
+    $("chat-status-dot").classList.toggle("blocked", blocked);
+    setAvatarBox($("chat-avatar"), blocked ? "🚫" : init);
+
+    $("call-name").textContent = currentPartner.name;
+    $("sleep-name").textContent = currentPartner.name;
+    $("games-title").textContent = `Play with ${currentPartner.name}`;
+    $("ludo-partner-label").textContent = `${currentPartner.name} (Red)`;
+    setAvatarBox($("call-avatar"), init);
+    setAvatarBox($("sleep-avatar"), "🌙");
+    setAvatarBox($("ludo-banter-av"), init);
+  }
+
+  function updateMemoryPill() {
+    const modeTxt = document.body.classList.contains("night") ? "Night Mode" : "Day Mode";
+    $("memory-pill-text").textContent = `Memory Active: ${memories.length} Yaadein • ${modeTxt}`;
+  }
+
+  // ================= 8. HIDDEN ADMIN TRAINING MODE (5-TAP OR /admin) =================
+  function toggleAdminMode() {
+    isAdminMode = !isAdminMode;
+    localStorage.setItem("yadain_admin_mode", isAdminMode ? "1" : "0");
+    showToast(isAdminMode ? "Admin Training Mode ON" : "Admin Training Mode OFF");
+    renderMessages();
+  }
+  let nameTaps = 0, tapTm = null;
+  $("partner-tap-area").onclick = () => {
+    nameTaps++;
+    clearTimeout(tapTm);
+    if (nameTaps >= 5) { nameTaps = 0; toggleAdminMode(); }
+    else tapTm = setTimeout(() => nameTaps = 0, 1200);
+  };
+
+  // ================= 9. CHAT RENDERING, REACTIONS & TRAINING =================
+  function findPrevUserMsg(idx) {
+    for (let i = idx - 1; i >= 0; i--) {
+      if (messages[i].sender === "user") return messages[i].content;
+    }
+    return "";
+  }
+
+  function renderMessages() {
+    const box = $("chat-box");
+    box.innerHTML = "";
+    const init = (currentPartner?.name || "A")[0].toUpperCase();
+
+    messages.forEach((m, idx) => {
+      const row = document.createElement("div");
+      row.className = `msg-row ${m.sender}`;
+
+      if (m.sender === "ai") {
+        const av = document.createElement("div");
+        av.className = "mini-av";
+        setAvatarBox(av, init);
+        row.appendChild(av);
+      }
+
+      const col = document.createElement("div");
+      col.className = "bubble-col";
+
+      const bub = document.createElement("div");
+      bub.className = "bubble";
+
+      if (m.image_url) {
+        const img = document.createElement("img");
+        img.className = "chat-img";
+        img.src = m.image_url;
+        bub.appendChild(img);
+      }
+      if (m.content) {
+        const txt = document.createElement("div");
+        txt.textContent = m.content;
+        bub.appendChild(txt);
+      }
+      if (m.sender !== "sys") {
+        const meta = document.createElement("span");
+        meta.className = "bubble-meta";
+        meta.textContent = formatTime(m.created_at) + (m.sender === "user" ? " ✓✓" : "");
+        bub.appendChild(meta);
+      }
+      if (m.reaction) {
+        const hr = document.createElement("span");
+        hr.className = "heart-badge";
+        hr.textContent = m.reaction;
+        bub.appendChild(hr);
+      }
+
+      if (m.sender === "ai") {
+        bub.ondblclick = async () => {
+          m.reaction = m.reaction ? null : "❤️";
+          renderMessages();
+          if (m.id) await sb.from("messages").update({ reaction: m.reaction }).eq("id", m.id);
+        };
+      }
+
+      col.appendChild(bub);
+
+      if (m.sender === "ai" && isAdminMode) {
+        const bar = document.createElement("div");
+        bar.className = "train-bar";
+
+        const gBtn = document.createElement("button");
+        gBtn.className = `t-btn ${m.rating === 1 ? "good" : ""}`;
+        gBtn.textContent = "👍 Good";
+
+        const fBtn = document.createElement("button");
+        fBtn.className = "t-btn";
+        fBtn.textContent = "✏️ Fix";
+
+        const bBtn = document.createElement("button");
+        bBtn.className = `t-btn ${m.rating === -1 ? "bad" : ""}`;
+        bBtn.textContent = "👎 Bad";
+
+        const st = document.createElement("span");
+        st.style.cssText = "font-size:11px; color:var(--accent); font-weight:600;";
+
+        gBtn.onclick = async () => {
+          m.rating = 1;
+          if (m.id) await sb.from("messages").update({ rating: 1 }).eq("id", m.id);
+          await sb.from("training_examples").insert({ partner_id: currentPartner.id, user_message: findPrevUserMsg(idx), ideal_reply: m.content, source: "admin", is_active: true });
+          st.textContent = "Trained ✓";
+          gBtn.classList.add("good"); bBtn.classList.remove("bad");
+        };
+        bBtn.onclick = async () => {
+          m.rating = -1;
+          if (m.id) await sb.from("messages").update({ rating: -1 }).eq("id", m.id);
+          st.textContent = "Marked bad";
+          bBtn.classList.add("bad"); gBtn.classList.remove("good");
+        };
+        fBtn.onclick = () => {
+          if (col.querySelector(".fix-row")) return;
+          const fr = document.createElement("div");
+          fr.className = "fix-row";
+          const inp = document.createElement("input");
+          inp.placeholder = "Ideal reply likho...";
+          inp.value = m.corrected_reply || "";
+          const sv = document.createElement("button");
+          sv.textContent = "Save";
+          sv.onclick = async () => {
+            const ideal = inp.value.trim();
+            if (!ideal) return;
+            m.corrected_reply = ideal; m.rating = 1;
+            if (m.id) await sb.from("messages").update({ rating: 1, corrected_reply: ideal }).eq("id", m.id);
+            await sb.from("training_examples").insert({ partner_id: currentPartner.id, user_message: findPrevUserMsg(idx), ideal_reply: ideal, source: "admin", is_active: true });
+            st.textContent = "Fixed & Trained ✓";
+            fr.remove();
+          };
+          fr.append(inp, sv);
+          col.appendChild(fr);
+          inp.focus();
+        };
+
+        bar.append(gBtn, fBtn, bBtn, st);
+        col.appendChild(bar);
+      }
+
+      row.appendChild(col);
+      box.appendChild(row);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function saveAndPushAi(text) {
+    const temp = { partner_id: currentPartner.id, sender: "ai", content: text, created_at: new Date().toISOString() };
+    messages.push(temp);
+    renderMessages();
+    const { data } = await sb.from("messages").insert({
+      user_id: currentUser.id, partner_id: currentPartner.id, sender: "ai", content: text
+    }).select().single();
+    if (data) temp.id = data.id;
+  }
+
+  // ================= 10. 20–30 SECOND BLOCK FEATURE =================
+  function isRude(t) {
+    return /\b(chup|pagal|bewakoof|idiot|stupid|bakwas|nikal|bhaad|shut\s*up|gandu|chutiya|mc|bc|kamine|kamina|irritating|hatt|bhag)\b/i.test(t);
+  }
+  function triggerBlock(msg) {
+    const secs = 20 + Math.floor(Math.random() * 11);
+    blockedUntil = Date.now() + secs * 1000;
+    rudeCount = 0;
+    if (msg) saveAndPushAi(msg);
+    syncPartnerHeader();
+    $("composer-wrap").classList.add("hidden");
+    $("blocked-bar").classList.remove("hidden");
+
+    const tick = () => {
+      const left = Math.ceil((blockedUntil - Date.now()) / 1000);
+      if (left <= 0) {
+        clearInterval(blockInterval);
+        blockedUntil = 0;
+        $("blocked-bar").classList.add("hidden");
+        $("composer-wrap").classList.remove("hidden");
+        syncPartnerHeader();
+        saveAndPushAi(currentPartner.gender === "female"
+          ? "Unblock kar diya... ab akal thikane aayi? Dobara aise mat bolna."
+          : "Unblock kar diya... ab dimaag thanda hua? Dobara mat karna.");
+      } else {
+        $("blocked-bar").textContent = `You have been blocked by ${currentPartner.name} (${left}s)...`;
+      }
+    };
+    clearInterval(blockInterval);
+    tick();
+    blockInterval = setInterval(tick, 1000);
+  }
+
+  // ================= 11. /api/chat WITH LAST 12 MESSAGES HISTORY =================
+  async function generateReply(userText, imgObj) {
+    const prior = messages.filter((m) => m.sender !== "sys").slice(0, -1);
+    const recent = prior
+      .filter((m) => m.content && !/^DEBUG/i.test(String(m.content).trim()))
+      .slice(-12)
+      .map((m) => ({
+        role: m.sender === "user" ? "user" : "assistant",
+        content: m.content || ""
+      }));
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: userText || "[Sent a photo]",
+          history: recent,
+          strikeCount: rudeCount,
+          imageBase64: imgObj?.base64 || null,
+          imageMimeType: imgObj?.mimeType || null
+        })
+      });
+      if (!res.ok) throw new Error("API error");
+      const data = await res.json();
+      return data.reply || "Network thoda slow lag raha hai, ek second baad fir bolna?";
+    } catch {
+      return "Network thoda slow lag raha hai, ek second baad fir bolna?";
+    }
+  }
+
+  // Send Handler
+  async function handleSend() {
+    if (Date.now() < blockedUntil || isSending || !currentPartner) return;
+    const text = $("chat-input").value.trim();
+    if (!text && !pendingImage) return;
+
+    if (text.toLowerCase() === "/admin") {
+      $("chat-input").value = "";
+      toggleAdminMode();
+      return;
+    }
+
+    isSending = true;
+    $("chat-send-btn").disabled = true;
+    $("chat-input").value = "";
+    const imgObj = pendingImage;
+    pendingImage = null;
+    $("img-preview").classList.add("hidden");
+
+    const tempUser = {
+      partner_id: currentPartner.id, sender: "user", content: text || "📷 Photo",
+      image_url: imgObj?.dataUrl || null, created_at: new Date().toISOString()
+    };
+    messages.push(tempUser);
+    renderMessages();
+
+    const { data: savedU } = await sb.from("messages").insert({
+      user_id: currentUser.id, partner_id: currentPartner.id, sender: "user",
+      content: text || "📷 Photo", image_url: imgObj?.dataUrl || null
+    }).select().single();
+    if (savedU) tempUser.id = savedU.id;
+
+    if (text && isRude(text)) {
+      rudeCount++;
+      if (rudeCount >= 2) {
+        triggerBlock(currentPartner.gender === "female"
+          ? "Bahut bol liya tumne! Abhi block kar rahi hoon, shaant ho jao pehle."
+          : "Zyada ho raha hai ab! Block kar raha hoon, thanda ho ja pehle.");
+        isSending = false; $("chat-send-btn").disabled = false;
+        return;
+      }
+    }
+
+    $("typing-line").textContent = `${currentPartner.name} is typing...`;
+    const rawReply = await generateReply(text, imgObj);
+    const chunks = rawReply.split("||").map((s) => s.trim()).filter(Boolean).slice(0, 2);
+
+    for (let i = 0; i < chunks.length; i++) {
+      if (i > 0) {
+        $("typing-line").textContent = `${currentPartner.name} is typing...`;
+        await new Promise((r) => setTimeout(r, 750));
+      }
+      $("typing-line").textContent = "";
+      await saveAndPushAi(chunks[i]);
+    }
+
+    isSending = false;
+    $("chat-send-btn").disabled = false;
+  }
+
+  $("chat-send-btn").onclick = handleSend;
+  $("chat-input").onkeydown = (e) => { if (e.key === "Enter") handleSend(); };
+
+  // Image Compression
+  function compressImage(file, maxDim = 680, q = 0.7) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const s = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          const dataUrl = c.toDataURL("image/jpeg", q);
+          resolve({ dataUrl, base64: dataUrl.split(",")[1], mimeType: "image/jpeg" });
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  $("chat-photo-btn").onclick = () => $("chat-photo-input").click();
+  $("chat-photo-input").onchange = async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    pendingImage = await compressImage(f, 680, 0.72);
+    $("img-preview-src").src = pendingImage.dataUrl;
+    $("img-preview").classList.remove("hidden");
+    e.target.value = "";
+  };
+  $("img-clear-btn").onclick = () => { pendingImage = null; $("img-preview").classList.add("hidden"); };
+
+  // ================= 12. REALISTIC CALL SIMULATION + ESCALATING BAHANA =================
+  function playRing() {
+    try {
+      callAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const beep = () => {
+        if (!callAudioCtx) return;
+        const osc = callAudioCtx.createOscillator(), g = callAudioCtx.createGain();
+        osc.type = "sine"; osc.frequency.value = 425; g.gain.value = 0.06;
+        osc.connect(g); g.connect(callAudioCtx.destination);
+        osc.start(); osc.stop(callAudioCtx.currentTime + 0.9);
+      };
+      beep();
+      callRingTimer = setInterval(beep, 2200);
+    } catch {}
+  }
+  function stopCall() {
+    clearInterval(callRingTimer);
+    clearTimeout(callEndTimer);
+    if (callAudioCtx) { callAudioCtx.close().catch(() => {}); callAudioCtx = null; }
+  }
+
+  function startCall() {
+    if (Date.now() < blockedUntil) { showToast("Abhi blocked ho!"); return; }
+    showScreen("call", true);
+    $("call-badge").textContent = "📞 Ringing...";
+    $("call-excuse-card").classList.add("hidden");
+    $("call-end-btn").classList.remove("hidden");
+    $("call-after-btns").classList.add("hidden");
+    playRing();
+
+    const now = Date.now();
+    callTimes = callTimes.filter((t) => now - t < 5 * 60 * 1000);
+    callTimes.push(now);
+    const count = callTimes.length;
+
+    const ringSec = Math.random() < 0.5 ? (3 + Math.floor(Math.random() * 4)) : (10 + Math.floor(Math.random() * 6));
+    callEndTimer = setTimeout(async () => {
+      stopCall();
+      const isGirl = currentPartner.gender === "female";
+      $("call-badge").textContent = `${ringSec < 7 ? "📞 Call Declined" : "📞 No Answer"} • 00:${String(ringSec).padStart(2, "0")}`;
+      $("call-end-btn").classList.add("hidden");
+      $("call-after-btns").classList.remove("hidden");
+
+      let excuse = "";
+      if (count === 1) excuse = isGirl ? "Abhi ghar pe sab hain, thodi der mein free hoke call karti hoon 🥺" : "Ruko abhi thoda kaam mein hoon, free hoke call karta hoon.";
+      else if (count === 2) excuse = isGirl ? "Bola na abhi busy hoon, baar-baar call mat karo, free hoke karungi." : "Bola na busy hoon yaar, baar-baar call mat karo, free hoke karunga.";
+      else if (count === 3) excuse = `Yaar ek baar mein samajh nahi aata kya? Dimaag mat kharab karo, bola na free hoke call ${isGirl ? "karungi" : "karunga"}!`;
+      else {
+        callTimes = [];
+        showScreen("chat", false);
+        triggerBlock(isGirl ? "Had hoti hai! Baar-baar call karke irritate kar diya, block kar rahi hoon abhi." : "Had hoti hai yaar! Baar-baar call karke dimaag kharab kar diya, block kar raha hoon.");
+        return;
+      }
+
+      $("call-excuse-sender").textContent = `${currentPartner.name} sent a message:`;
+      $("call-excuse-text").textContent = `"${excuse}"`;
+      $("call-excuse-card").classList.remove("hidden");
+
+      await saveAndPushAi(excuse);
+      await sb.from("call_logs").insert({ user_id: currentUser.id, partner_id: currentPartner.id, call_type: "outgoing", duration_sec: ringSec, excuse_text: excuse });
+    }, ringSec * 1000);
+  }
+
+  $("btn-open-call").onclick = startCall;
+  $("call-end-btn").onclick = () => { stopCall(); showScreen("chat", false); };
+  $("call-top-back").onclick = () => { stopCall(); showScreen("chat", false); };
+  $("call-back-chat-btn").onclick = () => showScreen("chat", false);
+  $("call-to-sleep-btn").onclick = () => startSleepCall();
+
+  // ================= 13. SLEEP ON CALL (SILENT / FAN / RAIN / AC) =================
+  function stopAmbianceAudio() {
+    if (sleepAudioCtx) { sleepAudioCtx.close().catch(() => {}); sleepAudioCtx = null; }
+  }
+  function playAmbiance(type) {
+    stopAmbianceAudio();
+    if (type === "silent" || sleepMuted) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      sleepAudioCtx = ctx;
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        data[i] = type === "rain" ? w * 0.25 : ((last + 0.02 * w) / 1.02) * 2.8;
+        last = data[i];
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      if (type === "fan") {
+        filter.type = "lowpass"; filter.frequency.value = 185; gain.gain.value = 0.22;
+        const lfo = ctx.createOscillator(), lg = ctx.createGain();
+        lfo.frequency.value = 1.65; lg.gain.value = 0.045;
+        lfo.connect(lg); lg.connect(gain.gain); lfo.start();
+      } else if (type === "rain") {
+        filter.type = "bandpass"; filter.frequency.value = 900; filter.Q.value = 0.6; gain.gain.value = 0.14;
+      } else if (type === "ac") {
+        filter.type = "lowpass"; filter.frequency.value = 320; gain.gain.value = 0.16;
+      }
+
+      src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      src.start();
+    } catch {}
+  }
+
+  function startSleepCall() {
+    sleepSec = 0; sleepMuted = false;
+    $("sleep-mute-btn").textContent = "🎙️";
+    $("sleep-timer").textContent = "00:00:00";
+    showScreen("sleep", true);
+    playAmbiance(currentAmbiance);
+
+    clearInterval(sleepInterval);
+    sleepInterval = setInterval(() => {
+      sleepSec++;
+      const h = String(Math.floor(sleepSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sleepSec % 3600) / 60)).padStart(2, "0");
+      const s = String(sleepSec % 60).padStart(2, "0");
+      $("sleep-timer").textContent = `${h}:${m}:${s}`;
+    }, 1000);
+
+    const whispers = [
+      "Bas call pe raho, sukoon se aaram karo ✨",
+      "hmm... main yahin hoon...",
+      "so gaye kya?",
+      "aankhein band karo, thodi der mein neend aa jayegi..."
+    ];
+    clearInterval(sleepWhisperInterval);
+    sleepWhisperInterval = setInterval(() => {
+      $("sleep-whisper").textContent = whispers[Math.floor(Math.random() * whispers.length)];
+    }, 30000);
+  }
+
+  async function endSleepCall() {
+    clearInterval(sleepInterval);
+    clearInterval(sleepWhisperInterval);
+    stopAmbianceAudio();
+    if (currentPartner && sleepSec > 2) {
+      sb.from("call_logs").insert({ user_id: currentUser.id, partner_id: currentPartner.id, call_type: "sleep", duration_sec: sleepSec, ambiance: currentAmbiance }).then(() => {});
+    }
+    showScreen("chat", false);
+  }
+
+  document.querySelectorAll("#amb-grid .amb-btn").forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll("#amb-grid .amb-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      currentAmbiance = b.dataset.amb;
+      playAmbiance(currentAmbiance);
+    };
+  });
+  $("sleep-mute-btn").onclick = () => {
+    sleepMuted = !sleepMuted;
+    $("sleep-mute-btn").textContent = sleepMuted ? "🔇" : "🎙️";
+    if (sleepMuted) stopAmbianceAudio(); else playAmbiance(currentAmbiance);
+  };
+  $("btn-open-sleep").onclick = startSleepCall;
+  $("sleep-end-btn").onclick = endSleepCall;
+  $("sleep-top-back").onclick = endSleepCall;
+  $("sleep-chat-btn").onclick = endSleepCall;
+
+  // ================= 14. GAMES: MINI LUDO & ZERO-KANTA =================
+  $("game-tab-ludo").onclick = () => {
+    $("game-tab-ludo").classList.add("active"); $("game-tab-ttt").classList.remove("active");
+    $("panel-ludo").classList.remove("hidden"); $("panel-ttt").classList.add("hidden");
+  };
+  $("game-tab-ttt").onclick = () => {
+    $("game-tab-ttt").classList.add("active"); $("game-tab-ludo").classList.remove("active");
+    $("panel-ttt").classList.remove("hidden"); $("panel-ludo").classList.add("hidden");
+  };
+
+  const ludoTrack = [
+    [6,3],[5,3],[5,2],[5,1],[4,1],[3,1],[2,1],[2,2],[2,3],
+    [1,3],[1,4],[1,5],[2,5],[3,5],[4,5],[5,5],[5,4],[6,4]
+  ];
+  let bluePos = 0, redPos = 9, ludoTurn = "blue", ludoOver = false;
+  const diceFaces = ["⚀","⚁","⚂","⚃","⚄","⚅"];
+
+  function renderLudo() {
+    const b = $("ludo-board");
+    b.innerHTML = `<div class="l-home-g"></div><div class="l-home-r">Red</div><div class="l-home-b">Blue</div><div class="l-home-y"></div><div class="l-center">👑</div>`;
+    ludoTrack.forEach(([r, c], idx) => {
+      const cell = document.createElement("div");
+      cell.className = "l-cell";
+      cell.style.gridRow = r; cell.style.gridColumn = c;
+      if (idx === bluePos) cell.innerHTML += `<div class="token blue"></div>`;
+      if (idx === redPos) cell.innerHTML += `<div class="token red"></div>`;
+      b.appendChild(cell);
+    });
+  }
+
+  function resetLudo() {
+    bluePos = 0; redPos = 9; ludoTurn = "blue"; ludoOver = false;
+    $("ludo-turn-badge").textContent = "● Your Turn";
+    $("ludo-roll-btn").disabled = false;
+    $("ludo-banter").textContent = "Chalo shuru karte hain! Roll karo dice 🎲";
+    renderLudo();
+  }
+
+  $("ludo-roll-btn").onclick = () => {
+    if (ludoOver || ludoTurn !== "blue") return;
+    const roll = 1 + Math.floor(Math.random() * 6);
+    $("ludo-dice-face").textContent = diceFaces[roll - 1];
+    bluePos += roll;
+
+    if (bluePos >= ludoTrack.length - 1) {
+      bluePos = ludoTrack.length - 1; ludoOver = true; renderLudo();
+      $("ludo-banter").textContent = "Arey jeet gaye! Treat dena ab pakka 🎉";
+      saveAndPushAi("Mini Ludo jeet gaye na, zyada khush mat ho, next match mein hara dungi!".replace("dungi", currentPartner.gender === "female" ? "dungi" : "dunga"));
+      return;
+    }
+    if (bluePos === redPos) {
+      redPos = 9;
+      $("ludo-banter").textContent = "Oye! Meri goti kaat di?! Badla lunga/lungi abhi 😤".replace("lunga/lungi", currentPartner.gender === "female" ? "lungi" : "lunga");
+    } else if (roll === 6) {
+      $("ludo-banter").textContent = "Haan haan 6 aa gaya toh udo mat, abhi kaatungi 😤".replace("kaatungi", currentPartner.gender === "female" ? "kaatungi" : "kaatunga");
+    } else {
+      $("ludo-banter").textContent = `${roll} aaya! Ab meri baari dekho...`;
+    }
+    renderLudo();
+
+    ludoTurn = "red";
+    $("ludo-turn-badge").textContent = `● ${currentPartner.name}'s Turn`;
+    $("ludo-roll-btn").disabled = true;
+
+    setTimeout(() => {
+      const rRoll = 1 + Math.floor(Math.random() * 6);
+      $("ludo-dice-face").textContent = diceFaces[rRoll - 1];
+      redPos = (redPos + rRoll) % ludoTrack.length;
+      if (redPos === bluePos) {
+        bluePos = 0;
+        $("ludo-banter").textContent = "Haha! Tumhari goti kaat di maine 😂 Wapas start pe jao!";
+      } else if (redPos === 8) {
+        ludoOver = true;
+        $("ludo-banter").textContent = `Main jeet ${currentPartner.gender === "female" ? "gayi" : "gaya"}! Ab chai/momos ki treat do 😋`;
+        saveAndPushAi("Haar gaye na Mini Ludo mein! Ab adrak chai ki treat pakki.");
+      } else {
+        $("ludo-banter").textContent = `Mera ${rRoll} aaya! Ab tum roll karo.`;
+      }
+      renderLudo();
+      if (!ludoOver) {
+        ludoTurn = "blue";
+        $("ludo-turn-badge").textContent = "● Your Turn";
+        $("ludo-roll-btn").disabled = false;
+      }
+    }, 900);
+  };
+  $("ludo-reset-btn").onclick = resetLudo;
+
+  // Zero-Kanta (Tic-Tac-Toe)
+  let ttt = Array(9).fill(""), tttEnd = false;
+  const tttWins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  function tttWin(b) {
+    for (const [a,c,d] of tttWins) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+    return b.every(Boolean) ? "draw" : null;
+  }
+  function renderTTT() {
+    const g = $("ttt-grid"); g.innerHTML = "";
+    ttt.forEach((v, i) => {
+      const btn = document.createElement("button");
+      btn.className = "ttt-cell"; btn.textContent = v;
+      btn.style.color = v === "X" ? "#FF5E5E" : "#2563EB";
+      btn.onclick = () => {
+        if (tttEnd || ttt[i]) return;
+        ttt[i] = "X"; renderTTT();
+        let w = tttWin(ttt); if (w) return endTTT(w);
+        const emp = ttt.map((x, idx) => x ? -1 : idx).filter((x) => x !== -1);
+        let mv = emp[Math.floor(Math.random() * emp.length)];
+        for (const e of emp) { const cp = [...ttt]; cp[e] = "O"; if (tttWin(cp) === "O") { mv = e; break; } }
+        if (mv !== undefined) {
+          ttt[mv] = "O"; renderTTT();
+          w = tttWin(ttt); if (w) return endTTT(w);
+          $("ttt-status").textContent = `${currentPartner.name} ne chaal chal di — tumhari baari!`;
+        }
+      };
+      g.appendChild(btn);
+    });
+  }
+  function endTTT(w) {
+    tttEnd = true;
+    if (w === "X") { $("ttt-status").textContent = "Jeet gaye! Treat pakki 🎉"; saveAndPushAi("Zero-Kanta jeet gaye na! Next match mein dekhna."); }
+    else if (w === "O") { $("ttt-status").textContent = `${currentPartner.name} jeet ${currentPartner.gender === "female" ? "gayi" : "gaya"}! 😋`; saveAndPushAi("Haar gaye na Zero-Kanta mein! Ab chai pilao."); }
+    else $("ttt-status").textContent = "Draw ho gaya! Ek aur match?";
+  }
+  function resetTTT() { ttt = Array(9).fill(""); tttEnd = false; $("ttt-status").textContent = "Tumhari chaal hai (X)"; renderTTT(); }
+  $("ttt-reset-btn").onclick = resetTTT;
+
+  // ================= 15. VAULT (MEMORIES, MOOD & TIME-CAPSULE) =================
+  function renderVault() {
+    $("vault-mem-count").textContent = memories.length;
+    const list = $("vault-mem-list"); list.innerHTML = "";
+    if (!memories.length) {
+      list.innerHTML = `<p style="font-size:13px; color:var(--text-sub); margin-top:8px;">Abhi koi saved yaad nahi hai. Neeche se add karo!</p>`;
+    } else {
+      memories.forEach((m, i) => {
+        const div = document.createElement("div");
+        div.className = `mem-item mem-c${i % 4}`;
+        div.innerHTML = `<span>✨ ${m.fact}</span>`;
+        const del = document.createElement("button");
+        del.style.cssText = "background:transparent; color:inherit; font-weight:800; cursor:pointer; padding:2px 6px;";
+        del.textContent = "✕";
+        del.onclick = async () => {
+          await sb.from("memories").delete().eq("id", m.id);
+          memories = memories.filter((x) => x.id !== m.id);
+          renderVault(); updateMemoryPill();
+        };
+        div.appendChild(del);
+        list.appendChild(div);
+      });
+    }
+
+    const cl = $("capsule-list"); cl.innerHTML = "";
+    capsules.forEach((c) => {
+      const box = document.createElement("div");
+      box.style.cssText = "padding:11px 13px; border-radius:14px; background:var(--bg-soft); border:1px solid var(--pill-border);";
+      box.innerHTML = `<div style="font-size:12px; font-weight:700; color:var(--accent);">💌 ${c.title}</div><div style="font-size:13.5px; margin-top:4px;">"${c.note}"</div>`;
+      cl.appendChild(box);
+    });
+  }
+
+  $("add-mem-btn").onclick = async () => {
+    const fact = $("new-mem-input").value.trim();
+    if (!fact || !currentPartner) return;
+    $("new-mem-input").value = "";
+    const { data } = await sb.from("memories").insert({ user_id: currentUser.id, partner_id: currentPartner.id, category: "general", fact }).select().single();
+    if (data) { memories.unshift(data); renderVault(); updateMemoryPill(); showToast("Yaad saved ✓"); }
+  };
+
+  let moodScore = 7, moodLabel = "Thoda Better";
+  function updateMoodUI() {
+    $("mood-slider").value = moodScore;
+    $("mood-display").textContent = `${moodScore}/10 — ${moodLabel}`;
+  }
+  $("mood-slider").oninput = () => {
+    moodScore = Number($("mood-slider").value);
+    moodLabel = moodScore <= 3 ? "Low 😔" : moodScore <= 5 ? "Okay 😐" : moodScore <= 8 ? "Thoda Better 😊" : "Great 🥰";
+    updateMoodUI();
+  };
+  document.querySelectorAll("#mood-chips .chip").forEach((c) => {
+    c.onclick = () => {
+      document.querySelectorAll("#mood-chips .chip").forEach((x) => x.classList.remove("active"));
+      c.classList.add("active");
+      moodScore = Number(c.dataset.score); moodLabel = c.dataset.lbl;
+      updateMoodUI();
+    };
+  });
+  $("save-mood-btn").onclick = async () => {
+    await sb.from("mood_logs").insert({ user_id: currentUser.id, score: moodScore, label: moodLabel });
+    showToast("Mood logged ✓");
+  };
+
+  $("add-capsule-btn").onclick = async () => {
+    const title = $("cap-title").value.trim(), note = $("cap-note").value.trim();
+    if (!title || !note) return;
+    $("cap-title").value = ""; $("cap-note").value = "";
+    const { data } = await sb.from("time_capsules").insert({ user_id: currentUser.id, partner_id: currentPartner?.id, title, note }).select().single();
+    if (data) { capsules.unshift(data); renderVault(); showToast("Time-Capsule sealed 💌"); }
+  };
+
+  // ================= 16. SETTINGS, PIN & 1-TAP WIPE =================
+  function syncSettingsUI() {
+    if (!currentPartner) return;
+    pendingDp = null;
+    $("set-gender").value = currentPartner.gender;
+    $("set-pname").value = currentPartner.name;
+    $("set-nick").value = currentPartner.user_nickname || "";
+    $("set-vibe").value = currentPartner.vibe || "tier23";
+    $("set-nature").value = currentPartner.nature || "caring";
+    $("set-dp").value = "";
+    $("toggle-pin-lock").checked = !!userSettings?.app_pin;
+    $("pin-status-sub").textContent = userSettings?.app_pin ? "PIN Active (4 digits)" : "Off";
+  }
+
+  $("set-dp").onchange = async (e) => {
+    const f = e.target.files?.[0];
+    if (f) { pendingDp = (await compressImage(f, 240, 0.72)).dataUrl; showToast("DP ready — Save Partner dabao"); }
+  };
+
+  $("save-partner-btn").onclick = async () => {
+    const gender = $("set-gender").value;
+    const name = $("set-pname").value.trim() || (gender === "female" ? "Aanya" : "Aarav");
+    const nick = $("set-nick").value.trim();
+    const vibe = $("set-vibe").value;
+    const nature = $("set-nature").value;
+
+    let target = currentPartner;
+    if (gender !== currentPartner.gender) {
+      const { data: existing } = await sb.from("partners").select("*").eq("user_id", currentUser.id).eq("gender", gender).limit(1);
+      if (existing && existing[0]) {
+        target = existing[0];
+      } else {
+        const { data: created } = await sb.from("partners").insert({
+          user_id: currentUser.id, name, gender, vibe, nature, user_nickname: nick, avatar_url: pendingDp || null
+        }).select().single();
+        target = created;
+      }
+    }
+
+    const patch = { name, vibe, nature, user_nickname: nick };
+    if (pendingDp) patch.avatar_url = pendingDp;
+    const { data: updated, error } = await sb.from("partners").update(patch).eq("id", target.id).select().single();
+    if (error) { showToast("Error: " + error.message); return; }
+
+    await activatePartner(updated);
+    showToast("Partner updated ✓");
+  };
+
+  $("reopen-wa-btn").onclick = () => {
+    waFromSettings = true;
+    showOnbStep("wa");
+    showScreen("onboarding", true);
+  };
+
+  $("toggle-auto-theme").onchange = async () => {
+    userSettings.auto_theme = $("toggle-auto-theme").checked;
+    applyTheme();
+    await sb.from("user_settings").update({ auto_theme: userSettings.auto_theme }).eq("user_id", currentUser.id);
+  };
+  $("toggle-night-mode").onchange = async () => {
+    userSettings.auto_theme = false;
+    userSettings.theme_mode = $("toggle-night-mode").checked ? "night" : "day";
+    applyTheme();
+    await sb.from("user_settings").update({ auto_theme: false, theme_mode: userSettings.theme_mode }).eq("user_id", currentUser.id);
+  };
+
+  $("toggle-pin-lock").onchange = async () => {
+    if ($("toggle-pin-lock").checked) {
+      const pin = prompt("Apna 4-digit App PIN set karo (e.g. 1234):");
+      if (!pin || !/^\d{4}$/.test(pin)) {
+        $("toggle-pin-lock").checked = false;
+        showToast("Sirf 4 digits daalo");
+        return;
+      }
+      userSettings.app_pin = pin;
+      sessionStorage.setItem("yadain_pin_ok", "1");
+      await sb.from("user_settings").update({ app_pin: pin }).eq("user_id", currentUser.id);
+      $("pin-status-sub").textContent = "PIN Active (4 digits)";
+      showToast("4-Digit PIN Lock ON ✓");
+    } else {
+      userSettings.app_pin = null;
+      await sb.from("user_settings").update({ app_pin: null }).eq("user_id", currentUser.id);
+      $("pin-status-sub").textContent = "Off";
+      showToast("PIN Lock OFF");
+    }
+  };
+
+  $("wipe-all-btn").onclick = async () => {
+    if (!confirm("Kya tum apni saari chats, memories, mood logs aur capsules permanently delete karna chahte ho?")) return;
+    await Promise.all([
+      sb.from("messages").delete().eq("user_id", currentUser.id),
+      sb.from("memories").delete().eq("user_id", currentUser.id),
+      sb.from("mood_logs").delete().eq("user_id", currentUser.id),
+      sb.from("time_capsules").delete().eq("user_id", currentUser.id),
+      currentPartner ? sb.from("training_examples").delete().eq("partner_id", currentPartner.id) : Promise.resolve()
+    ]);
+    messages = []; memories = []; capsules = [];
+    renderMessages(); renderVault(); updateMemoryPill();
+    showToast("All chats & memories wiped ✓");
+  };
+
+  $("logout-btn").onclick = async () => {
+    localStorage.removeItem("yadain_partner_id");
+    sessionStorage.removeItem("yadain_pin_ok");
+    await sb.auth.signOut();
+    location.reload();
+  };
+
+  // Pro Screen
+  let proPrice = 99;
+  $("open-pro-btn").onclick = () => showScreen("pro", true);
+  $("close-pro-btn").onclick = () => showScreen("settings", false);
+  $("plan-29").onclick = () => { proPrice = 29; $("plan-29").style.border = "2px solid var(--accent)"; $("plan-99").style.border = "1px solid var(--card-border)"; $("pro-pay-btn").textContent = "Pay ₹29 via UPI →"; };
+  $("plan-99").onclick = () => { proPrice = 99; $("plan-99").style.border = "2px solid var(--accent)"; $("plan-29").style.border = "1px solid var(--card-border)"; $("pro-pay-btn").textContent = "Pay ₹99 via UPI →"; };
+  $("pro-pay-btn").onclick = () => showToast(`UPI Gateway (₹${proPrice}) Phase 2 mein connect hoga ✨`);
+
+  // ================= 17. NAVIGATION WIRING =================
+  function navTo(target) {
+    if (target === "games") { resetLudo(); resetTTT(); }
+    if (target === "settings") syncSettingsUI();
+    if (target === "vault") renderVault();
+    showScreen(target, target !== "chat");
+  }
+  document.querySelectorAll("[data-nav]").forEach((b) => { b.onclick = () => navTo(b.dataset.nav); });
+  document.querySelectorAll("[data-go-chat]").forEach((b) => { b.onclick = () => showScreen("chat", false); });
+  $("btn-open-games").onclick = () => navTo("games");
+  $("btn-open-vault").onclick = () => navTo("vault");
+  $("memory-pill-btn").onclick = () => navTo("vault");
+
+  // Quick Day/Night toggle button (Onboarding)
+  $("quick-theme-btn").onclick = async () => {
+    const goNight = !document.body.classList.contains("night");
+    if (userSettings) {
+      userSettings.auto_theme = false;
+      userSettings.theme_mode = goNight ? "night" : "day";
+      sb.from("user_settings").update({ auto_theme: false, theme_mode: userSettings.theme_mode }).eq("user_id", currentUser.id).then(() => {});
+    }
+    applyTheme();
+  };
+
+  // ================= 18. PWA SERVICE WORKER & INSTALL PROMPT =================
+  let deferredInstallPrompt = null;
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    $("install-app-row").classList.remove("hidden");
+  });
+  $("install-app-btn").onclick = async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const res = await deferredInstallPrompt.userChoice;
+    if (res.outcome === "accepted") {
+      showToast("Yadain installing... 🎉");
+      $("install-app-row").classList.add("hidden");
+    }
+    deferredInstallPrompt = null;
+  };
+
+  bootApp();
+</script>
+</body>
+</html>
