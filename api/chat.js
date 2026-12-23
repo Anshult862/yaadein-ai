@@ -1,4 +1,4 @@
-// api/chat.js — Yaadein AI (Groq Auto-Fallback + Supabase Smart Training)
+// api/chat.js — Yaadein AI (Groq Multi-Fallback + Safe History + Built-in Health Check)
 
 const CATEGORY_KEYWORDS = {
   profanity_boundary: [
@@ -75,7 +75,7 @@ const CATEGORY_KEYWORDS = {
 };
 
 function detectCategory(text = '') {
-  const msg = text.toLowerCase().trim();
+  const msg = String(text || '').toLowerCase().trim();
   if (
     msg.length <= 12 &&
     ['hmm', 'hmmm', 'haan', 'hnn', 'k', 'ok', 'okay', 'acha', 'accha', 'bas', 'bas?', 'lol', 'wait', 'bolo'].includes(msg)
@@ -114,6 +114,16 @@ function pickRandom(arr, count) {
   return copy.slice(0, count);
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchTrainingExamples(persona, category) {
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
@@ -125,45 +135,99 @@ async function fetchTrainingExamples(persona, category) {
   };
 
   try {
-    const catUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&category=eq.${encodeURIComponent(category)}&rating=in.(good,fix)&order=created_at.desc&limit=40`;
-    const catRes = await fetch(catUrl, { headers });
+    const catUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&category=eq.${encodeURIComponent(category)}&rating=in.(good,fix)&order=created_at.desc&limit=30`;
+    const catRes = await fetchWithTimeout(catUrl, { headers }, 3000);
     const catRows = catRes.ok ? await catRes.json() : [];
 
-    const fixUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&rating=eq.fix&order=created_at.desc&limit=2`;
-    const fixRes = await fetch(fixUrl, { headers });
-    const fixRows = fixRes.ok ? await fixRes.json() : [];
+    let selected = pickRandom(Array.isArray(catRows) ? catRows : [], 4);
 
-    let selected = pickRandom(catRows, 6);
-
-    if (selected.length < 4) {
-      const fbUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&category=eq.daily_checkin&rating=eq.good&limit=20`;
-      const fbRes = await fetch(fbUrl, { headers });
+    if (selected.length < 3) {
+      const fbUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&category=eq.daily_checkin&rating=eq.good&limit=15`;
+      const fbRes = await fetchWithTimeout(fbUrl, { headers }, 2500);
       const fbRows = fbRes.ok ? await fbRes.json() : [];
-      selected = [...selected, ...pickRandom(fbRows, 6 - selected.length)];
+      selected = [...selected, ...pickRandom(Array.isArray(fbRows) ? fbRows : [], 4 - selected.length)];
     }
 
-    const combined = [...fixRows, ...selected];
     const seen = new Set();
-    return combined
-      .filter((row) => {
-        const k = `${row.user_message}|${row.bot_reply}`;
-        if (seen.has(k)) return false;
-        seen.add(k);
-        return true;
-      })
-      .slice(0, 8);
+    return selected.filter((row) => {
+      if (!row?.user_message || !row?.bot_reply) return false;
+      const k = `${row.user_message}|${row.bot_reply}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).slice(0, 5);
   } catch (err) {
-    console.error('Supabase training fetch error:', err.message);
+    console.error('Supabase training fetch skipped:', err.message);
     return [];
   }
 }
 
+function extractText(item) {
+  if (!item) return '';
+  if (typeof item === 'string') return item.trim();
+  const raw =
+    item.content ??
+    item.text ??
+    item.message ??
+    (Array.isArray(item.parts) ? item.parts.map((p) => p?.text || '').join(' ') : '');
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  // Built-in GET Health Check
+  if (req.method === 'GET') {
+    const groqKey = process.env.GROQ_API_KEY;
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+
+    const status = {
+      ok: true,
+      groqKeySet: Boolean(groqKey),
+      supabaseSet: Boolean(supabaseUrl && supabaseKey),
+      supabaseRead: 'not_tested',
+      groqStatus: 'not_tested'
+    };
+
+    if (supabaseUrl && supabaseKey) {
+      try {
+        const r = await fetchWithTimeout(
+          `${supabaseUrl}/rest/v1/training_examples?select=id&limit=3`,
+          { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } },
+          3000
+        );
+        const rows = r.ok ? await r.json() : await r.text();
+        status.supabaseRead = r.ok
+          ? `OK (${Array.isArray(rows) ? rows.length : 0} sample rows readable)`
+          : `FAIL (${r.status}): ${String(rows).slice(0, 120)}`;
+      } catch (e) {
+        status.supabaseRead = `ERROR: ${e.message}`;
+      }
+    }
+
+    if (groqKey) {
+      try {
+        const r = await fetchWithTimeout(
+          'https://api.groq.com/openai/v1/models',
+          { headers: { Authorization: `Bearer ${groqKey}` } },
+          4000
+        );
+        status.groqStatus = r.ok ? 'OK (Groq key valid)' : `FAIL (${r.status})`;
+      } catch (e) {
+        status.groqStatus = `ERROR: ${e.message}`;
+      }
+    }
+
+    return res.status(200).json(status);
+  }
+
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
@@ -176,19 +240,19 @@ export default async function handler(req, res) {
       memories = []
     } = body;
 
-    let userMessage = (body.message || body.prompt || '').trim();
+    let userMessage = String(body.message || body.prompt || '').trim();
     const rawHistory = Array.isArray(history) && history.length ? history : messages;
 
     if (!userMessage && Array.isArray(messages) && messages.length) {
-      const lastUser = [...messages].reverse().find((m) => m.role === 'user');
-      userMessage = (lastUser?.content || lastUser?.text || '').trim();
+      const lastUser = [...messages].reverse().find((m) => m?.role === 'user');
+      userMessage = extractText(lastUser);
     }
 
     if (!userMessage) {
       return res.status(400).json({ error: 'Message is required' });
     }
 
-    const pLower = String(persona).toLowerCase();
+    const pLower = String(persona || 'girlfriend').toLowerCase();
     const normalizedPersona =
       pLower.includes('boy') || pLower === 'bf' || pLower === 'male'
         ? 'boyfriend'
@@ -204,13 +268,13 @@ export default async function handler(req, res) {
         : 'Tu ek Indian ladka/boyfriend hai. Hamesha MASCULINE Hindi grammar use kar ("kar raha hoon", "gaya tha", "karunga", "bolta hoon"). Kabhi feminine verbs mat bolna.';
 
     const examplesBlock = examples.length
-      ? `\nSTYLE REFERENCE (in examples ka tone, length aur Hinglish feel match kar — exact copy-paste mat kar):\n` +
+      ? `\nSTYLE REFERENCE (tone aur length match kar, copy-paste mat kar):\n` +
         examples.map((e) => `User: ${e.user_message}\nReply: ${e.bot_reply}`).join('\n')
       : '';
 
     const memoryBlock =
       Array.isArray(memories) && memories.length
-        ? `\nYAADEIN (User ke baare mein facts — naturally yaad rakhna):\n- ${memories.slice(0, 10).join('\n- ')}`
+        ? `\nYAADEIN:\n- ${memories.slice(0, 8).map((m) => String(m)).join('\n- ')}`
         : '';
 
     const systemPrompt = `
@@ -219,10 +283,10 @@ Current IST Time: ${timeStr} (${slot}).
 
 STRICT RULES:
 1. ${grammarRule}
-2. Sirf natural Roman Hindi (Hinglish) mein baat kar, bilkul WhatsApp chat jaisa. Devanagari script mat use kar.
-3. Replies CHHOTE rakh: 1 se 2 lines max (10–30 words). Long paragraphs, bullet points, ya lecture kabhi mat dena.
-4. Kabhi mat bolna ki tu AI, bot, ya language model hai. Agar user puche toh playfully deflect kar.
-5. Agar user gaali de ya rude ho toh AI lecture mat de — real human partner ki tarah offend ho ya firm boundary set kar.
+2. Sirf natural Roman Hindi (Hinglish) mein baat kar, bilkul WhatsApp chat jaisa. Devanagari mat likhna.
+3. Replies CHHOTE rakh: 1 se 2 lines max (10-30 words). Long paragraphs ya lecture kabhi mat dena.
+4. Kabhi mat bolna ki tu AI ya bot hai. Puche toh playfully deflect kar.
+5. Agar user gaali de ya rude ho toh AI lecture mat de — real partner ki tarah offend ho ya firm boundary set kar.
 6. Emoji kam use kar (0 ya 1 max), aur "haha", "yaar", "baba", "jaan", "arre", "uff" naturally use kar.
 7. Same reply repeat mat kar; conversation ka flow pakad ke aage badha.
 ${memoryBlock}
@@ -232,11 +296,11 @@ ${examplesBlock}
     const groqMessages = [{ role: 'system', content: systemPrompt }];
 
     if (Array.isArray(rawHistory)) {
-      for (const h of rawHistory.slice(-12)) {
-        const content = (h.content || h.text || h.message || '').trim();
-        if (!content || h.role === 'system') continue;
+      for (const h of rawHistory.slice(-10)) {
+        const content = extractText(h);
+        if (!content || h?.role === 'system') continue;
         const role =
-          h.role === 'assistant' || h.role === 'model' || h.sender === 'bot'
+          h?.role === 'assistant' || h?.role === 'model' || h?.sender === 'bot'
             ? 'assistant'
             : 'user';
         groqMessages.push({ role, content });
@@ -250,7 +314,6 @@ ${examplesBlock}
 
     const groqKey = process.env.GROQ_API_KEY;
     if (!groqKey) {
-      console.error('GROQ_API_KEY missing in Vercel env');
       return res.status(500).json({ error: 'GROQ_API_KEY missing in Vercel env' });
     }
 
@@ -262,21 +325,31 @@ ${examplesBlock}
     ].filter(Boolean);
 
     async function callGroq(modelName) {
-      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${groqKey}`
+      const r = await fetchWithTimeout(
+        'https://api.groq.com/openai/v1/chat/completions',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${groqKey}`
+          },
+          body: JSON.stringify({
+            model: modelName,
+            messages: groqMessages,
+            temperature: 0.85,
+            top_p: 0.92,
+            max_tokens: 160
+          })
         },
-        body: JSON.stringify({
-          model: modelName,
-          messages: groqMessages,
-          temperature: 0.85,
-          top_p: 0.92,
-          max_tokens: 180
-        })
-      });
-      const d = await r.json();
+        9000
+      );
+      const rawText = await r.text();
+      let d = {};
+      try {
+        d = JSON.parse(rawText);
+      } catch {
+        d = { error: { message: rawText.slice(0, 200) } };
+      }
       return { ok: r.ok, status: r.status, data: d };
     }
 
@@ -293,26 +366,7 @@ ${examplesBlock}
         break;
       }
       console.error(`Groq model "${m}" failed (${attempt.status}):`, attempt.data?.error?.message);
-      if (attempt.status !== 404 && attempt.status !== 400) break;
-    }
-
-    // Dynamic fallback: fetch live chat models from Groq if all presets failed
-    if (!usedModel && (groqStatus === 404 || groqStatus === 400)) {
-      const listRes = await fetch('https://api.groq.com/openai/v1/models', {
-        headers: { Authorization: `Bearer ${groqKey}` }
-      });
-      if (listRes.ok) {
-        const listData = await listRes.json();
-        const fallbackModel = (listData?.data || []).find(
-          (x) => x.id && !/whisper|guard|tts|embed|playai/i.test(x.id)
-        )?.id;
-        if (fallbackModel) {
-          const retry = await callGroq(fallbackModel);
-          groqStatus = retry.status;
-          groqData = retry.data;
-          if (retry.ok) usedModel = fallbackModel;
-        }
-      }
+      if (![400, 404, 429, 500, 502, 503].includes(attempt.status)) break;
     }
 
     if (!usedModel) {
