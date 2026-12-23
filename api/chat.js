@@ -14,11 +14,23 @@ module.exports = async function handler(req, res) {
       try { body = JSON.parse(body); } catch (e) { body = {}; }
     }
 
-    const prompt = body.prompt || "";
+    const prompt = String(body.prompt || "").trim();
     const imageBase64 = body.imageBase64 || "";
-    const strikeCount = body.strikeCount || 0;
+    const strikeCount = Number(body.strikeCount || 0);
     const pendingBlankCall = Boolean(body.pendingBlankCall);
+    const timeRules = String(body.timeRules || "").trim();
     const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+
+    // Dynamic partner profile (mass-audience multi-user support)
+    const partner = (body.partner && typeof body.partner === "object") ? body.partner : {};
+    const partnerId = String(partner.id || "").trim();
+    const userId = String(partner.userId || "").trim();
+    const partnerName = String(partner.name || "Tanu").trim();
+    const isGirl = String(partner.gender || "female").toLowerCase() !== "male";
+    const vibe = String(partner.vibe || "tier23").trim();
+    const nature = String(partner.nature || "caring").trim();
+    const userNickname = String(partner.userNickname || "").trim();
+    const customDialogues = String(partner.customDialogues || "").trim();
 
     if (!prompt && !imageBase64) {
       return res.status(400).json({ reply: "Message khali hai.", delayMs: 1000, action: "none" });
@@ -45,31 +57,43 @@ module.exports = async function handler(req, res) {
     async function loadBrain() {
       const def = {
         cfg: {
-          system_prompt: "You are Tanu, a real 23-year-old urban Indian girl texting your partner on WhatsApp. Use FEMALE Hinglish grammar.",
-          banned_words: "ka be, kya be, abe, maan li",
-          extra_rules: "Casual lowercase Hinglish, 4-16 words. Avoid repeating the same phrase.",
+          system_prompt: "You are a real-feeling 22-25 year old Indian partner texting on WhatsApp (Little Things / Flames vibe).",
+          banned_words: "ka be, kya be, abe, maan li, paani pi lena",
+          extra_rules: "Casual lowercase Hinglish, 4-18 words. Never repeat the same phrase. Zero AI/therapist tone.",
           temperature: 0.85
         },
         styleText: "", memoryText: "", summaryText: ""
       };
       if (!sbUrl || !sbKey) return def;
       const headers = { apikey: sbKey, Authorization: `Bearer ${sbKey}` };
+      const pid = encodeURIComponent(partnerId);
+
       try {
-        const [cR, gR, mR, sR] = await Promise.all([
-          fastFetch(`${sbUrl}/rest/v1/bot_config?id=eq.tanu&limit=1`, { headers }, 2000),
-          fastFetch(`${sbUrl}/rest/v1/training_examples?is_active=eq.true&order=created_at.desc&limit=5`, { headers }, 2000),
-          fastFetch(`${sbUrl}/rest/v1/memories?order=created_at.desc&limit=6`, { headers }, 2000),
-          fastFetch(`${sbUrl}/rest/v1/daily_summaries?order=day_date.desc&limit=6`, { headers }, 2000)
-        ]);
-        const c = cR.ok ? await cR.json().catch(() => []) : [];
-        const g = gR.ok ? await gR.json().catch(() => []) : [];
-        const m = mR.ok ? await mR.json().catch(() => []) : [];
-        const s = sR.ok ? await sR.json().catch(() => []) : [];
+        const reqs = [
+          fastFetch(`${sbUrl}/rest/v1/bot_config?id=in.(global,tanu)&limit=2`, { headers }, 2000)
+        ];
+        if (partnerId) {
+          reqs.push(
+            fastFetch(`${sbUrl}/rest/v1/training_examples?partner_id=eq.${pid}&is_active=eq.true&order=created_at.desc&limit=5`, { headers }, 2000),
+            fastFetch(`${sbUrl}/rest/v1/memories?partner_id=eq.${pid}&order=created_at.desc&limit=8`, { headers }, 2000),
+            fastFetch(`${sbUrl}/rest/v1/daily_summaries?partner_id=eq.${pid}&order=day_date.desc&limit=6`, { headers }, 2000)
+          );
+        }
+
+        const results = await Promise.all(reqs);
+        const cList = results[0]?.ok ? await results[0].json().catch(() => []) : [];
+        const g = results[1]?.ok ? await results[1].json().catch(() => []) : [];
+        const m = results[2]?.ok ? await results[2].json().catch(() => []) : [];
+        const s = results[3]?.ok ? await results[3].json().catch(() => []) : [];
+
+        const globalRow = Array.isArray(cList)
+          ? (cList.find((x) => x.id === "global") || cList[0])
+          : null;
 
         return {
-          cfg: (Array.isArray(c) && c[0]) ? { ...def.cfg, ...c[0] } : def.cfg,
+          cfg: globalRow ? { ...def.cfg, ...globalRow } : def.cfg,
           styleText: Array.isArray(g) && g.length
-            ? "LEARNED STYLE:\n" + g.map((e) => `User: ${e.user_message || e.user_msg || ""}\nReply: ${e.ideal_reply || ""}`).join("\n")
+            ? "LEARNED STYLE:\n" + g.map((e) => `User: ${e.user_message || e.user_msg || ""}\n${partnerName}: ${e.ideal_reply || ""}`).join("\n")
             : "",
           memoryText: Array.isArray(m) && m.length
             ? "USER FACTS:\n- " + m.map((x) => x.fact).filter(Boolean).join("\n- ")
@@ -82,57 +106,94 @@ module.exports = async function handler(req, res) {
     }
 
     async function saveMemoryAndSummary(newMemory, daySummary) {
-      if (!sbUrl || !sbKey) return;
+      if (!sbUrl || !sbKey || !partnerId) return false;
       const headers = { "Content-Type": "application/json", apikey: sbKey, Authorization: `Bearer ${sbKey}`, Prefer: "return=minimal" };
       const tasks = [];
-      if (newMemory && newMemory.length >= 4 && !/^debug/i.test(newMemory)) {
+      let savedMem = false;
+
+      if (newMemory && newMemory.length >= 4 && !/^(debug|none|null)/i.test(newMemory) && userId) {
+        savedMem = true;
         tasks.push(fastFetch(`${sbUrl}/rest/v1/memories`, {
-          method: "POST", headers, body: JSON.stringify({ fact: newMemory.slice(0, 200) })
+          method: "POST",
+          headers,
+          body: JSON.stringify({ user_id: userId, partner_id: partnerId, category: "auto", fact: newMemory.slice(0, 200) })
         }, 1500).catch(() => {}));
       }
-      if (daySummary && daySummary.length >= 8 && !/^debug/i.test(daySummary)) {
-        tasks.push(fastFetch(`${sbUrl}/rest/v1/daily_summaries?on_conflict=day_date`, {
+
+      if (daySummary && daySummary.length >= 8 && !/^(debug|none|null)/i.test(daySummary)) {
+        tasks.push(fastFetch(`${sbUrl}/rest/v1/daily_summaries?on_conflict=partner_id,day_date`, {
           method: "POST",
           headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
-          body: JSON.stringify({ day_date: todayIST, summary: daySummary.slice(0, 300), updated_at: new Date().toISOString() })
+          body: JSON.stringify({
+            partner_id: partnerId,
+            user_id: userId || null,
+            day_date: todayIST,
+            summary: daySummary.slice(0, 300),
+            updated_at: new Date().toISOString()
+          })
         }, 1500).catch(() => {}));
       }
+
       if (tasks.length) await Promise.all(tasks);
+      return savedMem;
     }
 
     const { cfg, styleText, memoryText, summaryText } = await loadBrain();
     const istHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(new Date()));
     const isAfter10PM = istHour >= 22 || istHour < 5;
 
+    const genderRule = isGirl
+      ? `IDENTITY: You are ${partnerName}, the user's Indian girlfriend. Strictly use 100% FEMALE Hinglish self-grammar ('kar rahi hu', 'bolungi', 'gussa hu', 'maan gayi', 'block kar rahi hu'). NEVER use male grammar.`
+      : `IDENTITY: You are ${partnerName}, the user's Indian boyfriend. Strictly use 100% MALE Hinglish self-grammar ('kar raha hu', 'bolunga', 'gussa hu', 'maan gaya', 'block kar raha hu'). NEVER use female grammar.`;
+
+    const vibeMap = {
+      tier1: "VIBE: Tier-1 Metro urban Hinglish (casual modern WhatsApp tone, natural words like 'yaar', 'scene kya hai', 'literally', 'sunn').",
+      tier23: "VIBE: Relatable Tier-2/3 everyday Indian Hinglish (warm, natural WhatsApp tone like 'yaar', 'sunn', 'accha', 'uff', 'na').",
+      up_bihar: "VIBE: UP/Bihar expressive Hinglish (witty, warm desi touch like 'arey suno', 'zyada smart mat bano', 'batao na', 'hadd hai')."
+    };
+    const natureMap = {
+      caring: "NATURE: Warm, caring, attentive, emotionally grounded.",
+      nakhre: "NATURE: Cute nakhre, mildly dramatic, wants pampering and attention.",
+      teasing: "NATURE: Playful, sarcastic, witty roasting while still caring."
+    };
+
     const systemPrompt = [
       cfg.system_prompt,
-      `STRICT BANNED WORDS/PHRASES (DO NOT USE): ${cfg.banned_words || "ka be, kya be, abe, maan li"}. You can naturally use 'yaar', 'bhai', 'na', 'sunn', 'accha', 'uff', 'pagal'.`,
+      genderRule,
+      vibeMap[vibe] || vibeMap.tier23,
+      natureMap[nature] || natureMap.caring,
+      userNickname ? `USER NICKNAME: Call the user "${userNickname}" naturally sometimes.` : "",
+      customDialogues ? `FAVOURITE PHRASES (weave naturally sometimes): ${customDialogues}` : "",
+      `ROLE LOCK: YOU are ${partnerName}. Always reply in casual lowercase Hinglish (never full English). Only YOU can block the user when angry — NEVER beg "please unblock me" or act like the user blocked you.`,
+      `STRICT BANNED WORDS/PHRASES (DO NOT USE): ${cfg.banned_words || "ka be, kya be, abe, maan li"}.`,
       `EXTRA RULES: ${cfg.extra_rules || ""}`,
+      timeRules ? `TIME RULES: ${timeRules}` : "",
       `Today: ${todayIST} | IST Hour: ${istHour}:00 (${isAfter10PM ? "After 10 PM" : "Before 10 PM"}). Blank call offered?: ${pendingBlankCall ? "YES" : "NO"}. Strike: ${strikeCount}.`,
       summaryText, memoryText, styleText,
-      "CORE MECHANICS:",
-      "1. ANGER: If user is rude -> mood: 'angry', irritation: 1, add 3 short follow-ups in 'angryBurst'.",
-      "2. BLOCK + MANANA: If strikeCount >= 1 and still annoying -> irritation: 2, say blocking in 'reply', soft unblock text in 'mananaMsg'.",
-      "3. BLANK CALL (AFTER 10 PM ONLY): If isAfter10PM and user says 'sone ja raha hu' -> offerBlankCall: true, ask 'call karlu? kuch bolungi nahi bas chupchap sona hai 🌙'. If pendingBlankCall is YES and user agrees -> triggerIncomingCall: true.",
-      "4. AUTO-MEMORY: If user shares a NEW personal fact/habit, put 1-line summary in 'newMemory', else \"\".",
-      "5. DAILY SUMMARY: If something notable happened today (mood, plan, fight, topic), put a 1-2 line updated summary of today in 'daySummary', else \"\".",
-      'RETURN ONLY VALID JSON (no markdown, no extra text): {"reply":"...","mood":"normal","irritation":0,"angryBurst":[],"mananaMsg":"","offerBlankCall":false,"triggerIncomingCall":false,"newMemory":"","daySummary":""}'
+      "ACTION RULES:",
+      "- action = 'none' normally.",
+      `- action = 'block' ONLY if user is very rude OR explicitly dares you to block them (like 'block kro', 'block kar de'). In reply, write a short sassy/angry Hinglish line like '${isGirl ? "le kar rahi hu block, ab reh akele 😤" : "le kar raha hu block, ab reh akele 😤"}'.`,
+      "- action = 'blank_call' ONLY if isAfter10PM and user agrees to sleep on call.",
+      "- newMemory: 1-line personal fact ONLY if user shared something genuinely new, else \"\".",
+      "- daySummary: 1-line updated summary of today if notable, else \"\".",
+      'OUTPUT STRICTLY THIS 4-FIELD JSON ONLY (no markdown, no extra text): {"reply":"...","action":"none","newMemory":"","daySummary":""}'
     ].filter(Boolean).join("\n");
 
     const chatHistory = history
-      .filter((m) => m && m.content && (m.role === "user" || m.role === "assistant") && !/^DEBUG/i.test(String(m.content).trim()))
+      .filter((m) => m && m.content && (m.role === "user" || m.role === "assistant"))
+      .filter((m) => !/^(DEBUG|.*mananaMsg|.*please unblock me)/i.test(String(m.content).trim()))
       .map((m) => ({ role: m.role, content: String(m.content).slice(0, 300) }));
 
     const messages = [
       { role: "system", content: systemPrompt },
       ...chatHistory,
-      { role: "user", content: imageBase64 ? `${prompt}\n[User ne photo bheji hai; female Hinglish mein short reaction do.]`.trim() : prompt }
+      { role: "user", content: imageBase64 ? `${prompt}\n[User ne photo bheji hai; ${isGirl ? "female" : "male"} Hinglish mein short natural reaction do.]`.trim() : prompt }
     ];
 
     const temp = typeof cfg.temperature === "number" ? cfg.temperature : 0.85;
 
     async function formatReply(rawText) {
-      let reply = "", mood = "normal", irritation = 0, angryBurst = [], mananaMsg = "", offerBlankCall = false, triggerIncomingCall = false, newMemory = "", daySummary = "";
+      let reply = "", action = "none", newMemory = "", daySummary = "";
       const cleaned = String(rawText || "")
         .replace(/<think>[\s\S]*?<\/think>/gi, "")
         .replace(/<think>[\s\S]*$/gi, "")
@@ -142,46 +203,56 @@ module.exports = async function handler(req, res) {
       let parsed = null;
       try { parsed = JSON.parse(cleaned); } catch (e1) {
         try {
-          const fixed = cleaned.replace(/\\"/g, '"');
-          const s = fixed.indexOf("{"), e = fixed.lastIndexOf("}");
-          if (s !== -1 && e !== -1) parsed = JSON.parse(fixed.slice(s, e + 1));
+          const s = cleaned.indexOf("{"), e = cleaned.lastIndexOf("}");
+          if (s !== -1 && e !== -1) parsed = JSON.parse(cleaned.slice(s, e + 1));
         } catch (e2) {}
       }
 
       if (parsed && typeof parsed === "object") {
         if (parsed.reply) reply = String(parsed.reply).trim();
-        if (parsed.mood) mood = String(parsed.mood);
-        if (typeof parsed.irritation === "number") irritation = parsed.irritation;
-        if (Array.isArray(parsed.angryBurst)) angryBurst = parsed.angryBurst.map((m) => String(m).trim()).filter(Boolean).slice(0, 4);
-        if (parsed.mananaMsg) mananaMsg = String(parsed.mananaMsg).trim();
-        if (typeof parsed.offerBlankCall === "boolean") offerBlankCall = parsed.offerBlankCall;
-        if (typeof parsed.triggerIncomingCall === "boolean") triggerIncomingCall = parsed.triggerIncomingCall;
+        if (parsed.action) action = String(parsed.action).trim();
         if (parsed.newMemory) newMemory = String(parsed.newMemory).trim();
         if (parsed.daySummary) daySummary = String(parsed.daySummary).trim();
       } else {
-        const match = cleaned.match(/"reply"\s*:\s*"([\s\S]*?)(?:"\s*,\s*"|\\"\s*,\s*\\"|"\s*})/);
+        const match = cleaned.match(/"reply"\s*:\s*"([\s\S]*?)(?:"\s*,\s*"(?:action|mood|mananaMsg|newMemory|daySummary)|"\s*})/);
         if (match && match[1]) {
-          reply = match[1].replace(/\\"/g, '"').trim();
+          reply = match[1].trim();
         } else if (cleaned && !cleaned.startsWith("{")) {
-          reply = cleaned.slice(0, 220).trim();
+          reply = cleaned.slice(0, 200).trim();
         } else {
           reply = "hmm bolo?";
         }
       }
 
-      reply = reply.replace(/\b(ka\s*be|kya\s*be|abe)\b/gi, "yaar").replace(/\bmaan li\b/gi, "maan gayi");
-      await saveMemoryAndSummary(newMemory, daySummary);
-      if (!isAfter10PM) { offerBlankCall = false; triggerIncomingCall = false; }
+      // Leak-proof scrubber so no JSON field ever leaks into chat bubbles
+      reply = reply
+        .replace(/["']?\s*,?\s*["']?(?:mananaMsg|angryBurst|irritation|offerBlankCall|triggerIncomingCall|newMemory|daySummary|action|mood)["']?\s*:\s*[\s\S]*$/i, "")
+        .replace(/^[\s{"']+/, "")
+        .replace(/["'}\s,]+$/, "")
+        .replace(/\\"/g, '"')
+        .replace(/\b(ka\s*be|kya\s*be|abe)\b/gi, "yaar")
+        .replace(/\bmaan li\b/gi, isGirl ? "maan gayi" : "maan gaya")
+        .trim() || "hmm bolo?";
 
-      const delayMs = Math.min(4000, Math.max(1800, reply.length * 45));
-      let action = "none", blockSeconds = 0;
-      if (irritation === 1 || mood === "angry") action = "angry_burst";
-      if (irritation >= 2) {
-        action = "block_and_manana";
-        blockSeconds = Math.floor(Math.random() * 6) + 10;
-        if (!mananaMsg) mananaMsg = "sunn... unblock kar diya 🥺 gussa aa gaya tha yaar, ab theek se baat kar";
+      // Guard against role-reversal ("please unblock me")
+      if (/please\s+unblock\s+me|unblock\s+me/i.test(reply)) {
+        reply = isGirl ? "le kar rahi hu block, ab reh akele 😤" : "le kar raha hu block, ab reh akele 😤";
+        action = "block";
       }
-      return { reply, mood, delayMs, action, blockSeconds, angryBurst, mananaMsg, offerBlankCall, triggerIncomingCall };
+
+      // Guarantee real UI block if user dared to block and reply confirms blocking
+      const askedToBlock = /\bblock\s*(kro|karo|kr\s*do|kar\s*do|kr\s*de|kar\s*de|kr|kar)\b/i.test(prompt);
+      const saidBlocking = /\bblock\s*(kar\s*(rahi|raha|diya|rhi|rha)|kr\s*(rahi|raha|diya|rhi|rha)|ho\s*gaya)\b/i.test(reply);
+      if (askedToBlock && saidBlocking) action = "block";
+
+      if (!isAfter10PM && action === "blank_call") action = "none";
+      if (!["none", "block", "blank_call"].includes(action)) action = "none";
+
+      const memorySaved = await saveMemoryAndSummary(newMemory, daySummary);
+      const delayMs = Math.min(4000, Math.max(1200, reply.length * 38));
+      const blockSeconds = action === "block" ? (20 + Math.floor(Math.random() * 11)) : 0;
+
+      return { reply, delayMs, action, blockSeconds, memorySaved };
     }
 
     const errors = [];
@@ -206,7 +277,7 @@ module.exports = async function handler(req, res) {
           const r = await fastFetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${groqKey}` },
-            body: JSON.stringify({ model, messages, max_tokens: 700, temperature: temp })
+            body: JSON.stringify({ model, messages, max_tokens: 500, temperature: temp })
           }, 5000);
           const data = await r.json().catch(() => ({}));
           const raw = data?.choices?.[0]?.message?.content?.trim() || "";
@@ -222,7 +293,7 @@ module.exports = async function handler(req, res) {
         const r = await fastFetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${orKey}` },
-          body: JSON.stringify({ model: "openrouter/free", messages, max_tokens: 700, temperature: temp })
+          body: JSON.stringify({ model: "openrouter/free", messages, max_tokens: 500, temperature: temp })
         }, 5000);
         const data = await r.json().catch(() => ({}));
         const raw = data?.choices?.[0]?.message?.content?.trim() || "";
