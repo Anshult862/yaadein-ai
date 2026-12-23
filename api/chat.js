@@ -1,4 +1,4 @@
-// api/chat.js — Yaadein AI (Groq + Supabase Smart Training Injection)
+// api/chat.js — Yaadein AI (Groq Auto-Fallback + Supabase Smart Training)
 
 const CATEGORY_KEYWORDS = {
   profanity_boundary: [
@@ -125,19 +125,16 @@ async function fetchTrainingExamples(persona, category) {
   };
 
   try {
-    // 1. Matching persona + category se 6 random examples
     const catUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&category=eq.${encodeURIComponent(category)}&rating=in.(good,fix)&order=created_at.desc&limit=40`;
     const catRes = await fetch(catUrl, { headers });
     const catRows = catRes.ok ? await catRes.json() : [];
 
-    // 2. Latest 2 manually fixed examples (agar future mein admin se fix add karo)
     const fixUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&rating=eq.fix&order=created_at.desc&limit=2`;
     const fixRes = await fetch(fixUrl, { headers });
     const fixRows = fixRes.ok ? await fixRes.json() : [];
 
     let selected = pickRandom(catRows, 6);
 
-    // Fallback: daily_checkin
     if (selected.length < 4) {
       const fbUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&category=eq.daily_checkin&rating=eq.good&limit=20`;
       const fbRes = await fetch(fbUrl, { headers });
@@ -169,7 +166,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const body = req.body || {};
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const {
       persona = body.gender || body.partnerGender || 'girlfriend',
       partnerName = 'Tanu',
@@ -179,7 +176,6 @@ export default async function handler(req, res) {
       memories = []
     } = body;
 
-    // Support both { message, history } and { messages: [...] } frontend formats
     let userMessage = (body.message || body.prompt || '').trim();
     const rawHistory = Array.isArray(history) && history.length ? history : messages;
 
@@ -233,7 +229,6 @@ ${memoryBlock}
 ${examplesBlock}
 `.trim();
 
-    // Build OpenAI-format messages array for Groq (last 12 turns)
     const groqMessages = [{ role: 'system', content: systemPrompt }];
 
     if (Array.isArray(rawHistory)) {
@@ -248,36 +243,81 @@ ${examplesBlock}
       }
     }
 
-    // Avoid duplicating the latest user message if it was already at the end of messages[]
     const lastEntry = groqMessages[groqMessages.length - 1];
     if (!lastEntry || lastEntry.role !== 'user' || lastEntry.content !== userMessage) {
       groqMessages.push({ role: 'user', content: userMessage });
     }
 
     const groqKey = process.env.GROQ_API_KEY;
-    const model = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
     if (!groqKey) {
+      console.error('GROQ_API_KEY missing in Vercel env');
       return res.status(500).json({ error: 'GROQ_API_KEY missing in Vercel env' });
     }
 
-    const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${groqKey}`
-      },
-      body: JSON.stringify({
-        model,
-        messages: groqMessages,
-        temperature: 0.85,
-        top_p: 0.92,
-        max_tokens: 180
-      })
-    });
+    const candidateModels = [
+      process.env.GROQ_MODEL,
+      'llama-3.3-70b-versatile',
+      'llama-3.1-8b-instant',
+      'meta-llama/llama-4-scout-17b-16e-instruct'
+    ].filter(Boolean);
 
-    const groqData = await groqRes.json();
-    if (!groqRes.ok) {
-      return res.status(groqRes.status).json({
+    async function callGroq(modelName) {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${groqKey}`
+        },
+        body: JSON.stringify({
+          model: modelName,
+          messages: groqMessages,
+          temperature: 0.85,
+          top_p: 0.92,
+          max_tokens: 180
+        })
+      });
+      const d = await r.json();
+      return { ok: r.ok, status: r.status, data: d };
+    }
+
+    let groqData = null;
+    let groqStatus = 500;
+    let usedModel = '';
+
+    for (const m of candidateModels) {
+      const attempt = await callGroq(m);
+      groqStatus = attempt.status;
+      groqData = attempt.data;
+      if (attempt.ok) {
+        usedModel = m;
+        break;
+      }
+      console.error(`Groq model "${m}" failed (${attempt.status}):`, attempt.data?.error?.message);
+      if (attempt.status !== 404 && attempt.status !== 400) break;
+    }
+
+    // Dynamic fallback: fetch live chat models from Groq if all presets failed
+    if (!usedModel && (groqStatus === 404 || groqStatus === 400)) {
+      const listRes = await fetch('https://api.groq.com/openai/v1/models', {
+        headers: { Authorization: `Bearer ${groqKey}` }
+      });
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const fallbackModel = (listData?.data || []).find(
+          (x) => x.id && !/whisper|guard|tts|embed|playai/i.test(x.id)
+        )?.id;
+        if (fallbackModel) {
+          const retry = await callGroq(fallbackModel);
+          groqStatus = retry.status;
+          groqData = retry.data;
+          if (retry.ok) usedModel = fallbackModel;
+        }
+      }
+    }
+
+    if (!usedModel) {
+      console.error('All Groq models failed:', groqStatus, JSON.stringify(groqData));
+      return res.status(groqStatus).json({
         error: groqData?.error?.message || 'Groq API error',
         details: groqData
       });
@@ -289,6 +329,9 @@ ${examplesBlock}
 
     return res.status(200).json({
       reply,
+      text: reply,
+      message: reply,
+      modelUsed: usedModel,
       detectedCategory: category,
       examplesUsed: examples.length
     });
