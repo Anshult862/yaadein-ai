@@ -1,4 +1,4 @@
-// api/chat.js — Yaadein AI (Universal Frontend Match + Groq + 1000 Supabase Examples)
+// api/chat.js — Yaadein AI (Full index.html Match + Groq Auto-Discover + 1000 Supabase Examples)
 
 const CATEGORY_KEYWORDS = {
   profanity_boundary: ['bc', 'mc', 'bsdk', 'chutiya', 'gadhi', 'gadhe', 'kutti', 'kamine', 'kamini', 'harami', 'saali', 'saale', 'bhaad', 'shut up', 'cheap', 'nikal', 'fuck', 'gali', 'gaali', 'badtameez', 'bakwas mat'],
@@ -31,11 +31,13 @@ function detectCategory(text) {
 }
 
 function getISTContext() {
-  const now = new Date();
-  const ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
-  const hour = ist.getHours();
-  const slot = hour >= 5 && hour < 11 ? 'subah' : hour < 16 ? 'dopahar' : hour < 21 ? 'shaam' : 'raat';
-  return { timeStr: ist.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }), slot };
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  const h = ist.getUTCHours();
+  const m = String(ist.getUTCMinutes()).padStart(2, '0');
+  const ampm = h >= 12 ? 'pm' : 'am';
+  const h12 = h % 12 || 12;
+  const slot = h >= 5 && h < 11 ? 'subah' : h < 16 ? 'dopahar' : h < 21 ? 'shaam' : 'raat';
+  return { timeStr: `${h12}:${m} ${ampm}`, slot };
 }
 
 function pickRandom(arr, count) {
@@ -78,12 +80,12 @@ async function fetchTrainingExamples(persona, category) {
   const headers = { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` };
   try {
     const catUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&category=eq.${encodeURIComponent(category)}&rating=in.(good,fix)&order=created_at.desc&limit=30`;
-    const catRes = await fetchWithTimeout(catUrl, { headers }, 3000);
+    const catRes = await fetchWithTimeout(catUrl, { headers }, 2800);
     const catRows = catRes.ok ? await catRes.json() : [];
     let selected = pickRandom(Array.isArray(catRows) ? catRows : [], 4);
     if (selected.length < 3) {
       const fbUrl = `${supabaseUrl}/rest/v1/training_examples?select=user_message,bot_reply&persona=eq.${encodeURIComponent(persona)}&category=eq.daily_checkin&rating=eq.good&limit=15`;
-      const fbRes = await fetchWithTimeout(fbUrl, { headers }, 2500);
+      const fbRes = await fetchWithTimeout(fbUrl, { headers }, 2200);
       const fbRows = fbRes.ok ? await fbRes.json() : [];
       selected = [...selected, ...pickRandom(Array.isArray(fbRows) ? fbRows : [], 4 - selected.length)];
     }
@@ -96,16 +98,65 @@ async function fetchTrainingExamples(persona, category) {
       return true;
     }).slice(0, 5);
   } catch (err) {
-    console.error('Supabase fetch error:', err.message);
+    console.error('Supabase training fetch error:', err.message);
     return [];
   }
 }
 
-function extractText(item) {
-  if (!item) return '';
-  if (typeof item === 'string') return item.trim();
-  const raw = item.content ?? item.text ?? item.message ?? item.msg ?? (Array.isArray(item.parts) ? item.parts.map((p) => (p && p.text) || '').join(' ') : '');
-  return typeof raw === 'string' ? raw.trim() : '';
+async function fetchPartnerMemories(partnerId) {
+  if (!partnerId) return [];
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseCreds();
+  if (!supabaseUrl || !supabaseKey) return [];
+  try {
+    const url = `${supabaseUrl}/rest/v1/memories?select=content&partner_id=eq.${encodeURIComponent(partnerId)}&order=created_at.desc&limit=8`;
+    const r = await fetchWithTimeout(url, { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } }, 2000);
+    if (!r.ok) return [];
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows.map((x) => x && x.content).filter(Boolean) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+async function callGroqWithFallback(groqKey, groqMessages) {
+  const presets = [
+    process.env.GROQ_MODEL,
+    'llama-3.3-70b-versatile',
+    'llama-3.1-8b-instant',
+    'meta-llama/llama-4-scout-17b-16e-instruct'
+  ].filter(Boolean);
+
+  async function tryModel(modelName) {
+    const r = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
+      body: JSON.stringify({ model: modelName, messages: groqMessages, temperature: 0.85, top_p: 0.92, max_tokens: 160 })
+    }, 9000);
+    const rawText = await r.text();
+    let d = {};
+    try { d = JSON.parse(rawText); } catch (e) { d = { error: { message: rawText.slice(0, 200) } }; }
+    return { ok: r.ok, status: r.status, data: d, model: modelName };
+  }
+
+  let last = { ok: false, status: 500, data: { error: { message: 'No models tried' } }, model: '' };
+  for (const m of presets) {
+    last = await tryModel(m);
+    if (last.ok) return last;
+    if (![400, 404, 429, 500, 502, 503].includes(last.status)) return last;
+  }
+
+  // Auto-discover any live chat model from Groq if presets failed
+  try {
+    const listRes = await fetchWithTimeout('https://api.groq.com/openai/v1/models', { headers: { Authorization: `Bearer ${groqKey}` } }, 4000);
+    if (listRes.ok) {
+      const listData = await listRes.json();
+      const liveModel = (listData.data || []).find((x) => x.id && !/whisper|guard|tts|embed|playai|orpheus/i.test(x.id));
+      if (liveModel && liveModel.id) {
+        last = await tryModel(liveModel.id);
+      }
+    }
+  } catch (e) {}
+  return last;
 }
 
 export default async function handler(req, res) {
@@ -114,24 +165,22 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
+  // Health Check + Live Chat Test (?test=1)
   if (req.method === 'GET') {
     const groqKey = String(process.env.GROQ_API_KEY || '').trim();
     const { url: supabaseUrl, key: supabaseKey } = getSupabaseCreds();
     const status = { ok: true, groqKeySet: Boolean(groqKey), supabaseSet: Boolean(supabaseUrl && supabaseKey), supabaseRead: 'not_tested', groqStatus: 'not_tested' };
+
     if (supabaseUrl && supabaseKey) {
       try {
         const r = await fetchWithTimeout(`${supabaseUrl}/rest/v1/training_examples?select=id&limit=3`, { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } }, 3000);
         const txt = await r.text();
-        if (r.ok) {
-          const rows = JSON.parse(txt);
-          status.supabaseRead = `OK (${Array.isArray(rows) ? rows.length : 0} sample rows readable)`;
-        } else {
-          status.supabaseRead = `FAIL (${r.status}): ${txt.slice(0, 120)}`;
-        }
+        status.supabaseRead = r.ok ? `OK (${JSON.parse(txt).length} sample rows readable)` : `FAIL (${r.status}): ${txt.slice(0, 120)}`;
       } catch (e) {
         status.supabaseRead = `ERROR: ${e.message}`;
       }
     }
+
     if (groqKey) {
       try {
         const r = await fetchWithTimeout('https://api.groq.com/openai/v1/models', { headers: { Authorization: `Bearer ${groqKey}` } }, 4000);
@@ -140,6 +189,22 @@ export default async function handler(req, res) {
         status.groqStatus = `ERROR: ${e.message}`;
       }
     }
+
+    if (req.query && req.query.test === '1') {
+      const ex = await fetchTrainingExamples('girlfriend', 'daily_checkin');
+      const testMsgs = [
+        { role: 'system', content: 'Tu Tanu hai, user ki Indian girlfriend. Short 1-line Hinglish WhatsApp reply de.' },
+        { role: 'user', content: 'hello' }
+      ];
+      const groqAttempt = await callGroqWithFallback(groqKey, testMsgs);
+      status.examplesFetched = ex.length;
+      status.liveGroqOk = groqAttempt.ok;
+      status.liveGroqStatus = groqAttempt.status;
+      status.liveModel = groqAttempt.model;
+      status.liveReply = groqAttempt.ok ? (groqAttempt.data?.choices?.[0]?.message?.content || '').trim() : null;
+      status.liveError = groqAttempt.ok ? null : (groqAttempt.data?.error?.message || JSON.stringify(groqAttempt.data).slice(0, 200));
+    }
+
     return res.status(200).json(status);
   }
 
@@ -147,85 +212,63 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const partnerObj = (body.partner && typeof body.partner === 'object') ? body.partner : {};
+    const partner = (body.partner && typeof body.partner === 'object') ? body.partner : {};
 
-    const persona = body.persona || body.gender || body.partnerGender || partnerObj.gender || partnerObj.persona || partnerObj.type || partnerObj.role || 'girlfriend';
-    const partnerName = body.partnerName || body.partner_name || partnerObj.name || 'Tanu';
-    const userName = body.userName || body.user_name || (body.user && body.user.name) || '';
-    const rawHistory =
-      (Array.isArray(body.history) && body.history) ||
-      (Array.isArray(body.messages) && body.messages) ||
-      (Array.isArray(body.chatHistory) && body.chatHistory) ||
-      (Array.isArray(body.recentMessages) && body.recentMessages) ||
-      [];
-    const memories = Array.isArray(body.memories) ? body.memories : [];
+    const userMessage = String(body.prompt ?? body.message ?? body.userMessage ?? body.text ?? '').trim();
+    if (!userMessage) return res.status(400).json({ error: 'Prompt/message is required' });
 
-    // Accept ANY frontend field name for the user's message
-    let userMessage = String(
-      body.message ??
-      body.userMessage ??
-      body.user_message ??
-      body.text ??
-      body.content ??
-      body.msg ??
-      body.input ??
-      body.prompt ??
-      body.userText ??
-      body.query ??
-      ''
-    ).trim();
+    const rawGender = String(partner.gender || body.persona || body.gender || 'girlfriend').toLowerCase();
+    const normalizedPersona = (rawGender.includes('boy') || rawGender === 'bf' || rawGender === 'male' || rawGender === 'm') ? 'boyfriend' : 'girlfriend';
 
-    if (!userMessage && rawHistory.length) {
-      const lastUser = [...rawHistory].reverse().find((m) => m && (m.role === 'user' || m.sender === 'user' || m.from === 'user'));
-      userMessage = extractText(lastUser);
-    }
+    const partnerName = partner.name || body.partnerName || 'Tanu';
+    const userNickname = partner.userNickname || body.userName || '';
+    const vibe = partner.vibe || '';
+    const nature = partner.nature || '';
+    const customDialogues = partner.customDialogues || '';
+    const timeRules = body.timeRules || '';
+    const strikeCount = Number(body.strikeCount || 0);
+    const rawHistory = Array.isArray(body.history) ? body.history : [];
 
-    if (!userMessage && (body.image || body.imageUrl || body.image_url || body.hasImage)) {
-      userMessage = 'Photo bheji hai';
-    }
-
-    if (!userMessage) {
-      console.error('Empty message payload keys:', Object.keys(body));
-      return res.status(400).json({ error: 'Message is required', receivedKeys: Object.keys(body) });
-    }
-
-    const pLower = String(persona).toLowerCase();
-    const normalizedPersona = (pLower.includes('boy') || pLower === 'bf' || pLower === 'male' || pLower === 'm') ? 'boyfriend' : 'girlfriend';
     const category = detectCategory(userMessage);
-    const examples = await fetchTrainingExamples(normalizedPersona, category);
-    const { timeStr, slot } = getISTContext();
+    const [examples, dbMemories] = await Promise.all([
+      fetchTrainingExamples(normalizedPersona, category),
+      fetchPartnerMemories(partner.id)
+    ]);
 
+    const { timeStr, slot } = getISTContext();
     const grammarRule = normalizedPersona === 'girlfriend'
       ? 'Tu ek Indian ladki/girlfriend hai. Hamesha FEMININE Hindi grammar use kar ("kar rahi hoon", "gayi thi", "karungi", "bolti hoon").'
       : 'Tu ek Indian ladka/boyfriend hai. Hamesha MASCULINE Hindi grammar use kar ("kar raha hoon", "gaya tha", "karunga", "bolta hoon").';
 
-    const examplesBlock = examples.length
-      ? '\nSTYLE REFERENCE (tone aur length match kar, copy-paste mat kar):\n' + examples.map((e) => `User: ${e.user_message}\nReply: ${e.bot_reply}`).join('\n')
-      : '';
-    const memoryBlock = memories.length
-      ? '\nYAADEIN:\n- ' + memories.slice(0, 8).map((m) => (typeof m === 'string' ? m : (m.fact || m.content || m.memory || JSON.stringify(m)))).join('\n- ')
-      : '';
-
-    const systemPrompt = [
-      `Tu ${partnerName} hai — user${userName ? ` (${userName})` : ''} ka/ki real Indian ${normalizedPersona}.`,
+    const systemParts = [
+      `Tu ${partnerName} hai — user${userNickname ? ` (jise tu pyaar se "${userNickname}" bula sakti/sakta hai)` : ''} ka/ki real Indian ${normalizedPersona}.`,
       `Current IST Time: ${timeStr} (${slot}).`,
+      vibe ? `Vibe: ${vibe}.` : '',
+      nature ? `Nature: ${nature}.` : '',
+      customDialogues ? `Partner ke khaas dialogues/style: ${customDialogues}` : '',
+      timeRules ? `TIME RULES (strictly follow): ${timeRules}` : '',
       'STRICT RULES:',
       `1. ${grammarRule}`,
-      '2. Sirf natural Roman Hindi (Hinglish) mein WhatsApp style baat kar. Devanagari mat likhna.',
+      '2. Sirf natural Roman Hindi (Hinglish) mein WhatsApp style baat kar. Devanagari script mat likhna.',
       '3. Replies CHHOTE rakh: 1 se 2 lines max (10-30 words). Long paragraphs ya lecture kabhi mat dena.',
       '4. Kabhi mat bolna ki tu AI ya bot hai. Puche toh playfully deflect kar.',
-      '5. Agar user gaali de ya rude ho toh AI lecture mat de — real partner ki tarah offend ho ya firm boundary set kar.',
-      '6. Emoji kam use kar (0 ya 1 max), aur "haha", "yaar", "baba", "jaan", "arre", "uff" naturally use kar.',
-      memoryBlock,
-      examplesBlock
-    ].join('\n').trim();
+      '5. Agar user gaali de ya rude ho toh AI lecture mat de — real human partner ki tarah offend ho ya firm boundary set kar.',
+      '6. Emoji kam use kar (0 ya 1 max), aur "haha", "yaar", "baba", "jaan", "arre", "uff" naturally use kar.'
+    ];
 
-    const groqMessages = [{ role: 'system', content: systemPrompt }];
+    if (dbMemories.length) {
+      systemParts.push('\nYAADEIN (naturally yaad rakhna):\n- ' + dbMemories.join('\n- '));
+    }
+    if (examples.length) {
+      systemParts.push('\nSTYLE REFERENCE (tone aur length match kar, exact copy-paste mat kar):\n' + examples.map((e) => `User: ${e.user_message}\nReply: ${e.bot_reply}`).join('\n'));
+    }
+
+    const groqMessages = [{ role: 'system', content: systemParts.filter(Boolean).join('\n') }];
     for (const h of rawHistory.slice(-10)) {
-      const content = extractText(h);
+      const content = String((h && (h.content || h.text || h.message)) || '').trim();
       if (!content || (h && h.role === 'system')) continue;
-      const isBot = h && (h.role === 'assistant' || h.role === 'model' || h.sender === 'bot' || h.sender === 'partner' || h.sender === 'ai');
-      groqMessages.push({ role: isBot ? 'assistant' : 'user', content });
+      const role = h && (h.role === 'assistant' || h.role === 'model' || h.sender === 'bot' || h.sender === 'partner') ? 'assistant' : 'user';
+      groqMessages.push({ role, content });
     }
     const lastEntry = groqMessages[groqMessages.length - 1];
     if (!lastEntry || lastEntry.role !== 'user' || lastEntry.content !== userMessage) {
@@ -235,48 +278,27 @@ export default async function handler(req, res) {
     const groqKey = String(process.env.GROQ_API_KEY || '').trim();
     if (!groqKey) return res.status(500).json({ error: 'GROQ_API_KEY missing' });
 
-    const candidateModels = [process.env.GROQ_MODEL, 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'meta-llama/llama-4-scout-17b-16e-instruct'].filter(Boolean);
-    let groqData = null;
-    let groqStatus = 500;
-    let usedModel = '';
-
-    for (const modelName of candidateModels) {
-      const r = await fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
-        body: JSON.stringify({ model: modelName, messages: groqMessages, temperature: 0.85, top_p: 0.92, max_tokens: 160 })
-      }, 9000);
-      const rawText = await r.text();
-      let d = {};
-      try { d = JSON.parse(rawText); } catch (e) { d = { error: { message: rawText.slice(0, 200) } }; }
-      groqStatus = r.status;
-      groqData = d;
-      if (r.ok) { usedModel = modelName; break; }
-      if (![400, 404, 429, 500, 502, 503].includes(r.status)) break;
+    const groqAttempt = await callGroqWithFallback(groqKey, groqMessages);
+    if (!groqAttempt.ok) {
+      console.error('Groq POST failed:', groqAttempt.status, JSON.stringify(groqAttempt.data));
+      return res.status(groqAttempt.status).json({ error: groqAttempt.data?.error?.message || 'Groq API error' });
     }
 
-    if (!usedModel) {
-      return res.status(groqStatus).json({ error: (groqData && groqData.error && groqData.error.message) || 'Groq API error' });
-    }
-
-    const reply = (groqData && groqData.choices && groqData.choices[0] && groqData.choices[0].message && groqData.choices[0].message.content || '').trim() || 'Arre ek second rukna, dobara bolo na?';
-
-    // Irritation block trigger only on direct harsh abuse
+    const reply = (groqAttempt.data?.choices?.[0]?.message?.content || '').trim() || 'Arre ek second rukna, dobara bolo na?';
     const isHarshAbuse = HARSH_ABUSE.some((w) => userMessage.toLowerCase().includes(w));
+    const shouldBlock = isHarshAbuse || strikeCount >= 3;
 
     return res.status(200).json({
       reply,
-      text: reply,
-      message: reply,
-      action: isHarshAbuse ? 'block' : 'none',
-      blockSeconds: isHarshAbuse ? 20 : 0,
+      action: shouldBlock ? 'block' : 'none',
+      blockSeconds: shouldBlock ? 25 : 0,
       memorySaved: false,
-      modelUsed: usedModel,
+      modelUsed: groqAttempt.model,
       detectedCategory: category,
       examplesUsed: examples.length
     });
   } catch (err) {
-    console.error('Groq Chat API error:', err);
+    console.error('Chat API error:', err);
     return res.status(500).json({ error: 'Internal server error', message: err.message });
   }
 }
